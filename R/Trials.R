@@ -2920,7 +2920,10 @@ Trials <- R6::R6Class(
         n_events_or_readouts <- c(n_events_or_readouts, sum(!is.na(locked_data[[ep_col]])))
       }
 
-      if(all(n_events_or_readouts == 0)){
+      ## A snapshot without any patient is not warned about: the milestone
+      ## is triggered before enrollment starts, e.g., in a trial that
+      ## starts later than another one.
+      if(all(n_events_or_readouts == 0) && nrow(locked_data) > 0){
         warning('No TTE event or non-TTE readout of endpoints <',
                 paste0(c(tte_cols, ep_cols), collapse = ', '),
                 '> in data snapshot locked at milestone <',

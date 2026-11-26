@@ -32,8 +32,7 @@ run_one <- function(action) {
   )
 
   ctl <- controller(tr, lstn)
-  ## the empty snapshot at <early> raises the usual "no event" warning
-  suppressWarnings(ctl$run(n = 1, plot_event = FALSE, silent = TRUE))
+  ctl$run(n = 1, plot_event = FALSE, silent = TRUE)
   ctl$get_output()
 }
 
@@ -57,21 +56,25 @@ test_that('a milestone triggered before the first enrollment locks empty data', 
 
 })
 
-test_that('the usual warning is raised for the empty snapshot', {
+test_that('an empty snapshot is not warned about, a snapshot without event is', {
 
-  tr <- trial(name = 't', n_patients = 120, seed = 1, silent = TRUE,
-              enroller = StaggeredRecruiter,
-              accrual_rate = data.frame(end_time = c(20, Inf),
-                                        piecewise_rate = c(0, 6)))
-  tr$add_arms(sample_ratio = c(1, 1), make_arm('pbo', .05), make_arm('trt', .04))
-  lstn <- listener(silent = TRUE)
-  lstn$add_milestones(
-    milestone(name = 'early', when = calendarTime(time = 12.5), action = doNothing)
-  )
-  ctl <- controller(tr, lstn)
+  run_early <- function(time) {
+    tr <- trial(name = 't', n_patients = 120, seed = 1, silent = TRUE,
+                enroller = StaggeredRecruiter,
+                accrual_rate = data.frame(end_time = c(20, Inf),
+                                          piecewise_rate = c(0, 6)))
+    tr$add_arms(sample_ratio = c(1, 1), make_arm('pbo', 1e-6), make_arm('trt', 1e-6))
+    lstn <- listener(silent = TRUE)
+    lstn$add_milestones(
+      milestone(name = 'early', when = calendarTime(time = time), action = doNothing)
+    )
+    controller(tr, lstn)$run(n = 1, plot_event = FALSE, silent = TRUE)
+  }
 
-  expect_warning(ctl$run(n = 1, plot_event = FALSE, silent = TRUE),
-                 'No TTE event or non-TTE readout')
+  ## no patient yet
+  expect_no_warning(run_early(12.5))
+  ## locked right when the first patient is enrolled: nothing is observed
+  expect_warning(run_early(20 + 1 / 6), 'No TTE event or non-TTE readout')
 
 })
 
