@@ -48,10 +48,10 @@ been triggered cannot be updated.
 Note that this function should only be called within action functions of
 milestones. It is users' responsibility to ensure that and
 \code{TrialSimulator} has no way to track it. Calling it before any
-milestone has been triggered is an error. Also note that milestones must
-trigger in their registration order: an updated triggering condition that
-makes a later-registered milestone fire before an earlier one stops the
-simulation with an error.
+milestone has been triggered is an error. Milestones are triggered in the
+order of time, so an update can change the order in which the remaining
+milestones are triggered. An updated triggering condition that is met
+before the current milestone stops the simulation with an error.
 
 This is a user-friendly wrapper of the member function of trial, i.e.,
 \code{Trials$update_milestone()}, which is used in vignettes. Users who

@@ -289,6 +289,7 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-eventNumberReestimationFromConditionalPower}{\code{Trials$eventNumberReestimationFromConditionalPower()}}
 \item \href{#method-Trials-add_regimen}{\code{Trials$add_regimen()}}
 \item \href{#method-Trials-lock_data}{\code{Trials$lock_data()}}
+\item \href{#method-Trials-get_condition_state}{\code{Trials$get_condition_state()}}
 \item \href{#method-Trials-get_data_lock_time_by_calendar_time}{\code{Trials$get_data_lock_time_by_calendar_time()}}
 \item \href{#method-Trials-get_data_lock_time_by_event_number}{\code{Trials$get_data_lock_time_by_event_number()}}
 \item \href{#method-Trials-get_data_lock_time_by_enrollment}{\code{Trials$get_data_lock_time_by_enrollment()}}
@@ -730,10 +731,11 @@ replicate starts from the original design. A milestone that has
 already been triggered cannot be updated.
 
 Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error. Also
-note that milestones must trigger in their registration order: an
-updated triggering condition that makes a later-registered milestone
-fire before an earlier one stops the simulation with an error.
+Calling it before any milestone has been triggered is an error.
+Milestones are triggered in the order of time, so an update can
+change the order in which the remaining milestones are triggered. An
+updated triggering condition that is met before the current
+milestone stops the simulation with an error.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Trials$update_milestone(name, when = NULL, action = NULL, ...)}\if{html}{\out{</div>}}
 }
@@ -1641,6 +1643,23 @@ future reference.}
 }
 \if{html}{\out{</div>}}
 }
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Trials-get_condition_state"></a>}}
+\if{latex}{\out{\hypertarget{method-Trials-get_condition_state}{}}}
+\subsection{Method \code{get_condition_state()}}{
+\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+
+return everything in a trial that triggering conditions of milestones
+are evaluated on: trial data, and names of arms in the trial or ever
+added. The listener compares it between milestones with
+\code{identical()}, to know whether trigger times that are already
+computed remain valid. The comparison is by reference when trial data
+are not altered, thus cheap.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Trials$get_condition_state()}\if{html}{\out{</div>}}
+}
+
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Trials-get_data_lock_time_by_calendar_time"></a>}}

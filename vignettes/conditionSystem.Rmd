@@ -82,7 +82,6 @@ calendarTime(time = 6) &
   (eventNumber('os', n = 320) | eventNumber('pfs', n = 480))
 ```
 
+## Order of milestones
 
-
-
-
+Milestones are triggered in the order of time, whatever the order in which they are registered with `listener$add_milestones()`. The order is determined as the trial goes, so it can differ between simulation replicates, e.g., a milestone at a fixed calendar time can come before or after an event-driven interim analysis. Milestones triggered at the same time are executed in the order of registration. 

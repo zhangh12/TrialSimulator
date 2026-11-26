@@ -1086,10 +1086,11 @@ Trials <- R6::R6Class(
     #' already been triggered cannot be updated.
     #'
     #' Note that this function should only be called within action functions.
-    #' Calling it before any milestone has been triggered is an error. Also
-    #' note that milestones must trigger in their registration order: an
-    #' updated triggering condition that makes a later-registered milestone
-    #' fire before an earlier one stops the simulation with an error.
+    #' Calling it before any milestone has been triggered is an error.
+    #' Milestones are triggered in the order of time, so an update can
+    #' change the order in which the remaining milestones are triggered. An
+    #' updated triggering condition that is met before the current
+    #' milestone stops the simulation with an error.
     #' @param name character. Name of the milestone to be updated. It must be
     #' registered with the listener and not yet triggered.
     #' @param when (optional) new triggering condition, an object returned by
@@ -2999,6 +3000,23 @@ Trials <- R6::R6Class(
       }
 
       NULL
+    },
+
+    #' @description
+    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+    #'
+    #' return everything in a trial that triggering conditions of milestones
+    #' are evaluated on: trial data, and names of arms in the trial or ever
+    #' added. The listener compares it between milestones with
+    #' \code{identical()}, to know whether trigger times that are already
+    #' computed remain valid. The comparison is by reference when trial data
+    #' are not altered, thus cheap.
+    get_condition_state = function(){
+      list(
+        trial_data = private$get_trial_data(),
+        arms = self$get_arms_name(),
+        arms_ever_added = names(private$arm_time)
+      )
     },
 
     #' @description

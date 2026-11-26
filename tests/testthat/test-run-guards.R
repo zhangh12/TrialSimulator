@@ -44,9 +44,17 @@ make_setup <- function(times, seed = 1, actions = NULL) {
 
 test_that("a milestone locking earlier than the trial clock errors before touching state", {
 
-  ## milestones deliberately registered out of order: <late> fires first at
-  ## calendar 20, then <early> resolves to calendar 10 < 20
-  st <- make_setup(c(late = 20, early = 10))
+  ## registration order does not matter, so the backward clock can only be
+  ## requested explicitly: <late> moves <early> to calendar 10 after the
+  ## clock has reached 20
+  st <- make_setup(
+    c(late = 20, early = 30),
+    actions = list(
+      function(trial) update_milestone(trial, 'early',
+                                       when = calendarTime(time = 10)),
+      doNothing
+    )
+  )
 
   expect_error(
     st$controller$run(n = 1, silent = TRUE, plot_event = FALSE),
@@ -58,6 +66,15 @@ test_that("a milestone locking earlier than the trial clock errors before touchi
   expect_equal(pr$now, 20)
   expect_equal(names(st$trial$get_milestone_time()), "late")
   expect_error(st$trial$get_locked_data("early"))
+})
+
+
+test_that("milestones registered out of order are triggered in the order of time", {
+
+  st <- make_setup(c(late = 20, early = 10))
+  st$controller$run(n = 1, silent = TRUE, plot_event = FALSE)
+
+  expect_equal(st$trial$get_milestone_time(), c(early = 10, late = 20))
 })
 
 

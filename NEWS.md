@@ -1,3 +1,9 @@
+# TrialSimulator 1.40.0
+
+## Updates
+
+- Milestones are now triggered in the order of time, whatever the order of registration in `add_milestones()`. The order is determined as the trial goes and can differ between replicates. Milestones registered in the order of time give the same results as before.
+
 # TrialSimulator 1.39.1
 
 ## Updates

@@ -33,6 +33,65 @@ Listeners <- R6::R6Class(
     milestones = list(),
     silent = FALSE,
 
+    ## trigger times of not-yet-triggered milestones that are already
+    ## computed, and the state of the trial they were computed on. See
+    ## next_milestone().
+    probed = list(),
+    probed_on = NULL,
+
+    ## @description
+    ## return the milestone to be triggered next, i.e., the one with the
+    ## earliest trigger time among those not triggered yet, in a list with
+    ## its trigger time. \code{NULL} if all milestones have been triggered.
+    ##
+    ## Trigger times are computed once and reused as long as the trial is
+    ## not altered by an action (see Trials$get_condition_state()) and the
+    ## milestone is not updated, so that a trial without adaptation
+    ## evaluates each condition only once.
+    ##
+    ## If no remaining milestone can be reached, the first of them is
+    ## returned, so that triggering it raises the error with its own
+    ## diagnostic. The trigger time is returned as \code{NULL} whenever the
+    ## condition should be evaluated again when the milestone is triggered,
+    ## so that its warnings or errors are raised.
+    ## @param trial a \code{Trial} object.
+    next_milestone = function(trial){
+
+      pending <- Filter(function(milestone) !milestone$get_trigger_status(),
+                        private$milestones)
+
+      if(length(pending) == 0){
+        return(NULL)
+      }
+
+      state <- trial$get_condition_state()
+      if(!identical(state, private$probed_on)){
+        private$probed <- list()
+        private$probed_on <- state
+      }
+
+      for(name in setdiff(names(pending), names(private$probed))){
+        private$probed[[name]] <- pending[[name]]$probe_trigger_time(trial)
+      }
+
+      times <- vapply(private$probed[names(pending)],
+                      function(probe) probe$time, numeric(1))
+
+      ## which.min() returns the first minimum, i.e., in registration order
+      name <- names(pending)[which.min(times)]
+      probe <- private$probed[[name]]
+
+      list(milestone = pending[[name]],
+           time = if(probe$clean) probe$time else NULL)
+    },
+
+    ## @description
+    ## discard trigger times computed by next_milestone()
+    forget_probed = function(){
+      private$probed <- list()
+      private$probed_on <- NULL
+    },
+
     ## @description
     ## return registered milestones
     ## @param milestone_name return \code{Milestone} object with given name(s).
@@ -62,10 +121,10 @@ Listeners <- R6::R6Class(
     },
 
     #' @description
-    #' register milestones with listener. Order in \code{...} matter
-    #' as they are scanned and triggered in that order. It is users'
-    #' responsibility to use reasonable order when calling this function,
-    #' otherwise, the result of \code{Listeners$monitor()} can be problematic.
+    #' register milestones with listener. Milestones are triggered in the
+    #' order of time, which is determined as the trial goes, so they can be
+    #' registered in any order. Milestones triggered at the same time are
+    #' executed in the order of registration.
     #' @param ... one or more objects returned from \code{milestone()}.
     #'
     #' @examples
@@ -116,8 +175,8 @@ Listeners <- R6::R6Class(
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
     #' scan, check, and trigger registered milestones.
-    #' Milestones are triggered in the order when calling
-    #' \code{Listener$add_milestones}.
+    #' Milestones are triggered in the order of time. Ties are broken by
+    #' the order of registration.
     #' @param trial a \code{Trial} object.
     monitor = function(trial){
 
@@ -125,10 +184,31 @@ Listeners <- R6::R6Class(
         stop('No arm is found in the trial. ',
              'Make sure that Trial$add_arms() has been executed before running the trial. ')
       }
-      for(milestone in private$get_milestones()){
+      ## probed trigger times hold a reference to trial data
+      private$forget_probed()
+      on.exit(private$forget_probed(), add = TRUE)
+
+      ## Milestones are triggered in the order of time, which is determined
+      ## as the trial goes: an action can change when the remaining
+      ## milestones are triggered (arms removed, sample size or accrual rate
+      ## changed, milestones updated, etc.). In each round, the trigger time
+      ## of every remaining milestone is probed on the current trial, and
+      ## the earliest one is triggered. Conditions are evaluated on data
+      ## that are already generated, and an action cannot alter anything
+      ## before the time it is executed, so no remaining milestone can turn
+      ## out to be earlier than the one picked. Ties are broken by the
+      ## order of registration.
+      repeat{
+
+        next_one <- private$next_milestone(trial)
+        if(is.null(next_one)){
+          break
+        }
+        milestone <- next_one$milestone
+
         tryCatch(
           {
-            milestone$trigger_milestone(trial)
+            milestone$trigger_milestone(trial, next_one$time)
 
             ## apply milestone updates requested by the action just executed
             ## through Trials$update_milestone(). The trial object serves as
@@ -156,6 +236,7 @@ Listeners <- R6::R6Class(
               }
               if(!is.null(request$when)){
                 target$set_trigger_condition(request$when)
+                private$probed[[request$name]] <- NULL
               }
               if(!is.null(request$action)){
                 target$set_action_function(request$action,

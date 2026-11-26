@@ -78,10 +78,10 @@ initialize a listener
 \if{html}{\out{<a id="method-Listeners-add_milestones"></a>}}
 \if{latex}{\out{\hypertarget{method-Listeners-add_milestones}{}}}
 \subsection{Method \code{add_milestones()}}{
-register milestones with listener. Order in \code{...} matter
-as they are scanned and triggered in that order. It is users'
-responsibility to use reasonable order when calling this function,
-otherwise, the result of \code{Listeners$monitor()} can be problematic.
+register milestones with listener. Milestones are triggered in the
+order of time, which is determined as the trial goes, so they can be
+registered in any order. Milestones triggered at the same time are
+executed in the order of registration.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Listeners$add_milestones(...)}\if{html}{\out{</div>}}
 }
@@ -127,8 +127,8 @@ return names of registered milestones
 \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
 
 scan, check, and trigger registered milestones.
-Milestones are triggered in the order when calling
-\code{Listener$add_milestones}.
+Milestones are triggered in the order of time. Ties are broken by
+the order of registration.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Listeners$monitor(trial)}\if{html}{\out{</div>}}
 }

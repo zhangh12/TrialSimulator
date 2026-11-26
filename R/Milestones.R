@@ -254,6 +254,41 @@ Milestones <- R6::R6Class(
     #' @description
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
+    #' return the time at which the trigger condition would be met given the
+    #' current state of the trial, without locking data or executing the
+    #' action. The listener uses it to find the milestone to be triggered
+    #' next. Warnings and errors are muted here; they are raised when the
+    #' milestone is triggered.
+    #' @param trial a \code{Trial} object.
+    #' @return a list of \code{time} and \code{clean}. \code{time} is
+    #' \code{Inf} if the condition cannot be met, or cannot be evaluated
+    #' yet, e.g., when it refers to an arm to be added by another milestone.
+    #' \code{clean} is \code{TRUE} if \code{time} is finite and no warning
+    #' was raised, in which case \code{time} can be passed to
+    #' \code{trigger_milestone()} as is.
+    probe_trigger_time = function(trial){
+      clean <- TRUE
+      time <- tryCatch(
+        withCallingHandlers(
+          as.numeric(private$get_trigger_condition()$get_trigger_time(trial)),
+          warning = function(w){
+            clean <<- FALSE
+            invokeRestart('muffleWarning')
+          }
+        ),
+        error = function(e) Inf
+      )
+
+      if(length(time) != 1 || is.na(time)){
+        time <- Inf
+      }
+
+      list(time = time, clean = clean && is.finite(time))
+    },
+
+    #' @description
+    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+    #'
     #' trigger an milestone (always TRUE) and execute action accordingly. It calls
     #' Trial$get_data_lock_time() to lock data based on conditions implemented
     #' in Milestones$trigger_condition. If time that meets the condition cannot be
@@ -262,7 +297,10 @@ Milestones <- R6::R6Class(
     #' (e.g., target number of events (target_n_events) is impossible to
     #' reach).
     #' @param trial a \code{Trial} object.
-    trigger_milestone = function(trial){
+    #' @param data_lock_time numeric. Time at which the trigger condition is
+    #' met, if already known from \code{probe_trigger_time()}. The condition
+    #' is evaluated if \code{NULL}.
+    trigger_milestone = function(trial, data_lock_time = NULL){
       if(self$get_trigger_status()){
         if(!private$silent){
           message('Milestone <', self$get_name(),
@@ -277,7 +315,9 @@ Milestones <- R6::R6Class(
         message('Condition of milestone <', self$get_name(), '> is being checked. \n')
       }
 
-      data_lock_time <- private$get_trigger_condition()$get_trigger_time(trial)
+      if(is.null(data_lock_time)){
+        data_lock_time <- private$get_trigger_condition()$get_trigger_time(trial)
+      }
 
       ## always lock data after an milestone and before taking actions
       trial$lock_data(data_lock_time, self$get_name())
