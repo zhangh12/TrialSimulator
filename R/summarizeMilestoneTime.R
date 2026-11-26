@@ -9,8 +9,15 @@
 #' run simulation under the \code{targets} framework).
 #'
 #' @returns
-#' A data frame of class \code{milestone_time_summary}. It comes with a
-#' \code{plot} method for visualization.
+#' A data frame of class \code{milestone_time_summary}, one row per
+#' milestone. It comes with a \code{plot} method for visualization.
+#'
+#' A milestone is not triggered in a replicate stopped by
+#' \code{stop_trial()} before it, in which case its time is \code{Inf}.
+#' Column \code{triggered} is the proportion of replicates in which the
+#' milestone is triggered. Columns \code{mean}, \code{median} and
+#' \code{sd} summarize its time in those replicates only, and \code{n} is
+#' their number.
 #'
 #'
 #' @examples
@@ -78,12 +85,16 @@ summarizeMilestoneTime <- function(output){
   res <- lapply(seq_along(cols),
                 function(i){
                   vals <- output[[cols[i]]]
+                  vals <- vals[!is.na(vals)]
+                  ## Inf: the milestone is not triggered, see stop_trial()
+                  triggered <- vals[is.finite(vals)]
                   data.frame(
                     milestone = milestone_name[i],
-                    mean = mean(vals, na.rm = TRUE),
-                    median = median(vals, na.rm = TRUE),
-                    sd = sd(vals, na.rm = TRUE),
-                    n = sum(!is.na(vals))
+                    mean = if(length(triggered) > 0) mean(triggered) else NA_real_,
+                    median = if(length(triggered) > 0) median(triggered) else NA_real_,
+                    sd = sd(triggered),
+                    n = length(triggered),
+                    triggered = length(triggered) / length(vals)
                   )
                 }) %>%
     bind_rows()
@@ -101,16 +112,28 @@ summarizeMilestoneTime <- function(output){
 #' @param ... currently not supported.
 #'
 #' @return no return value, called to display a boxplot of milestone
-#' triggering times.
+#' triggering times. Replicates in which a milestone is not triggered are
+#' excluded for that milestone, and the proportion of replicates in which
+#' it is triggered is shown in its label if lower than 100\%.
 #'
 #' @export
 #'
 plot.milestone_time_summary <- function(x, ...){
 
   df <- attr(x, 'time') %>% stack()
+  df <- df[is.finite(df$values), , drop = FALSE]
+
+  labels <- setNames(
+    ifelse(!is.na(x$triggered) & x$triggered < 1,
+           paste0(x$milestone, '\n(triggered: ',
+                  round(100 * x$triggered, 1), '%)'),
+           x$milestone),
+    x$milestone
+  )
 
   p <- ggplot(df, aes(x = .data$ind, y = .data$values)) +
     geom_boxplot(fill = 'lightgreen') +
+    scale_x_discrete(labels = labels, drop = FALSE) +
     labs(title = 'Distribution of Milestone Time',
          y = 'Time',
          x = 'Milestone') +
