@@ -490,6 +490,9 @@ Adaptations that are currently supported are summarized below:
 |                          |                                                        | event number, or switch its triggering condition,       |
 |                          |                                                        | when conditional power at an interim is low             |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
+| Stop a trial             | `trial$stop_trial()`                                   | binding futility or efficacy stop; later milestones     |
+|                          |                                                        | are not triggered                                       |
++--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 
 [^1]: experimental
 

@@ -1068,6 +1068,36 @@ Trials <- R6::R6Class(
     },
 
     #' @description
+    #' stop a trial at the current milestone. Milestones that are not yet
+    #' triggered will not be triggered: their action functions are not
+    #' executed, and their time is saved as \code{Inf} in the output. The
+    #' rest of the current action function is still executed.
+    #'
+    #' Note that this function should only be called within action functions.
+    #' Calling it before any milestone has been triggered is an error. See
+    #' \code{?stop_trial} for its implications on summarizing simulation
+    #' results.
+    stop_trial = function(){
+
+      milestone_time <- self$get_milestone_time()
+      if(length(milestone_time) == 0){
+        stop('stop_trial() can only be called within an action ',
+             'function of a milestone, i.e., after at least one milestone ',
+             'has been triggered. ')
+      }
+
+      private$stopped <- TRUE
+
+      if(!private$silent){
+        message('Trial is stopped at milestone <',
+                names(milestone_time)[which.max(milestone_time)],
+                '>, time = <', self$get_current_time(), '>. ')
+      }
+
+      invisible(NULL)
+    },
+
+    #' @description
     #' update the trigger condition and/or the action of a not-yet-triggered
     #' milestone at a milestone. The milestone to be updated is identified by
     #' its name, which cannot be changed. This function can be used in
@@ -3524,6 +3554,7 @@ Trials <- R6::R6Class(
       private$reset_regimen()
 
       private$milestone_time <- c()
+      private$stopped <- FALSE
       private$sample_ratio_at_milestone <- list()
       private$trial_data <- NULL
       private$enroll_time <- NULL
@@ -3613,6 +3644,32 @@ Trials <- R6::R6Class(
     #' @description
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
+    #' \code{TRUE} if \code{stop_trial()} has been called in the current
+    #' replicate. It is checked by the listener right after each action
+    #' function returns.
+    is_stopped = function(){
+      private$stopped
+    },
+
+    #' @description
+    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+    #'
+    #' record that milestones are not triggered because the trial is
+    #' stopped: their time is saved as \code{Inf} in the output. They are not
+    #' added to \code{get_milestone_time()}, which holds triggered
+    #' milestones only.
+    #' @param milestone_names character vector. Names of milestones.
+    save_untriggered_milestones = function(milestone_names){
+      for(milestone_name in milestone_names){
+        self$save(value = Inf,
+                  name = paste0('milestone_time_<', milestone_name, '>'))
+      }
+      invisible(NULL)
+    },
+
+    #' @description
+    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+    #'
     #' return and clear the queue of milestone update requests scheduled by
     #' \code{update_milestone()} within the current action function. It is
     #' called by the listener right after each action function returns, to
@@ -3690,6 +3747,9 @@ Trials <- R6::R6Class(
     ## returns. A plain data field, so it is covered by make_snapshot()
     ## and cleared by reset() automatically.
     milestone_update_queue = list(),
+
+    ## TRUE once stop_trial() is called in the current replicate
+    stopped = FALSE,
     arm_time = list(), # time when arms are added to or removed from the trial
 
     regimen = NULL,

@@ -243,6 +243,22 @@ Listeners <- R6::R6Class(
                                            request$action_args)
               }
             }
+
+            ## stop_trial() was called in the action just executed:
+            ## remaining milestones are not triggered, and their time is
+            ## recorded as Inf.
+            if(trial$is_stopped()){
+              untriggered <- names(Filter(
+                function(milestone) !milestone$get_trigger_status(),
+                private$milestones))
+              trial$save_untriggered_milestones(untriggered)
+
+              if(!private$silent && length(untriggered) > 0){
+                message('Milestone(s) <',
+                        paste0(untriggered, collapse = ', '),
+                        '> are not triggered as the trial is stopped. ')
+              }
+            }
           },
           error = function(e){
             trial$save(e$message, 'error_message', overwrite = TRUE)
@@ -255,6 +271,10 @@ Listeners <- R6::R6Class(
                  trial$get_output('seed'), '> in trial(...). ')
           }
         )
+
+        if(trial$is_stopped()){
+          break
+        }
       }
     },
 

@@ -33,6 +33,7 @@ reference:
   - stop_followup
   - update_accrual_rate
   - update_milestone
+  - stop_trial
 - title: Statistical analysis
   desc: Model fitting and multiplicity-controlled testing.
   contents:

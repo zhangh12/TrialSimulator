@@ -270,6 +270,7 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-crossover}{\code{Trials$crossover()}}
 \item \href{#method-Trials-stop_followup}{\code{Trials$stop_followup()}}
 \item \href{#method-Trials-update_accrual_rate}{\code{Trials$update_accrual_rate()}}
+\item \href{#method-Trials-stop_trial}{\code{Trials$stop_trial()}}
 \item \href{#method-Trials-update_milestone}{\code{Trials$update_milestone()}}
 \item \href{#method-Trials-get_locked_data}{\code{Trials$get_locked_data()}}
 \item \href{#method-Trials-save}{\code{Trials$save()}}
@@ -300,6 +301,8 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-reset}{\code{Trials$reset()}}
 \item \href{#method-Trials-make_arms_snapshot}{\code{Trials$make_arms_snapshot()}}
 \item \href{#method-Trials-has_been_run}{\code{Trials$has_been_run()}}
+\item \href{#method-Trials-is_stopped}{\code{Trials$is_stopped()}}
+\item \href{#method-Trials-save_untriggered_milestones}{\code{Trials$save_untriggered_milestones()}}
 \item \href{#method-Trials-pop_milestone_updates}{\code{Trials$pop_milestone_updates()}}
 \item \href{#method-Trials-print}{\code{Trials$print()}}
 \item \href{#method-Trials-clone}{\code{Trials$clone()}}
@@ -708,6 +711,24 @@ Calling it before any milestone has been triggered is an error.
 }
 \if{html}{\out{</div>}}
 }
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Trials-stop_trial"></a>}}
+\if{latex}{\out{\hypertarget{method-Trials-stop_trial}{}}}
+\subsection{Method \code{stop_trial()}}{
+stop a trial at the current milestone. Milestones that are not yet
+triggered will not be triggered: their action functions are not
+executed, and their time is saved as \code{Inf} in the output. The
+rest of the current action function is still executed.
+
+Note that this function should only be called within action functions.
+Calling it before any milestone has been triggered is an error. See
+\code{?stop_trial} for its implications on summarizing simulation
+results.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Trials$stop_trial()}\if{html}{\out{</div>}}
+}
+
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Trials-update_milestone"></a>}}
@@ -1891,6 +1912,42 @@ run-twice guard and simulate from a dirty state.
 \if{html}{\out{<div class="r">}}\preformatted{Trials$has_been_run()}\if{html}{\out{</div>}}
 }
 
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Trials-is_stopped"></a>}}
+\if{latex}{\out{\hypertarget{method-Trials-is_stopped}{}}}
+\subsection{Method \code{is_stopped()}}{
+\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+
+\code{TRUE} if \code{stop_trial()} has been called in the current
+replicate. It is checked by the listener right after each action
+function returns.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Trials$is_stopped()}\if{html}{\out{</div>}}
+}
+
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Trials-save_untriggered_milestones"></a>}}
+\if{latex}{\out{\hypertarget{method-Trials-save_untriggered_milestones}{}}}
+\subsection{Method \code{save_untriggered_milestones()}}{
+\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
+
+record that milestones are not triggered because the trial is
+stopped: their time is saved as \code{Inf} in the output. They are not
+added to \code{get_milestone_time()}, which holds triggered
+milestones only.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Trials$save_untriggered_milestones(milestone_names)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{milestone_names}}{character vector. Names of milestones.}
+}
+\if{html}{\out{</div>}}
+}
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Trials-pop_milestone_updates"></a>}}

@@ -3,6 +3,7 @@
 ## Updates
 
 - Milestones are now triggered in the order of time, whatever the order of registration in `add_milestones()`. The order is determined as the trial goes and can differ between replicates. Milestones registered in the order of time give the same results as before.
+- New function `stop_trial()` stops a trial at the current milestone. Milestones that are not yet triggered are skipped, and their time is saved as `Inf` in the output.
 
 # TrialSimulator 1.39.1
 
