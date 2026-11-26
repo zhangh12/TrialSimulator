@@ -389,6 +389,11 @@ update the maximum sample size adaptively after sample size reassessment.
 Note that this function should be called within action functions.
 It is users' responsibility to ensure it and \code{TrialSimulator} has
 no way to track this.
+
+Added patients are enrolled after the current milestone, at the
+accrual rate planned for that time. To use another rate, call
+\code{update_accrual_rate()} in the same action function; the order
+of the two calls does not affect enrollment times.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Trials$resize(n_patients)}\if{html}{\out{</div>}}
 }

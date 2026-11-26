@@ -3,6 +3,7 @@
 ## Bug fixes
 
 - A milestone can now be triggered before the first patient is enrolled, e.g., when accrual starts with a pause. It used to fail with an obscure error.
+- `resize()` now enrolls the added patients after the current milestone. They used to be enrolled in the past when planned enrollment was completed before the milestone.
 
 # TrialSimulator 1.39.0
 

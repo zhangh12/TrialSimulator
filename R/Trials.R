@@ -281,6 +281,11 @@ Trials <- R6::R6Class(
     #' It is users' responsibility to ensure it and \code{TrialSimulator} has
     #' no way to track this.
     #'
+    #' Added patients are enrolled after the current milestone, at the
+    #' accrual rate planned for that time. To use another rate, call
+    #' \code{update_accrual_rate()} in the same action function; the order
+    #' of the two calls does not affect enrollment times.
+    #'
     #' @param n_patients integer. Number of maximum sample size of a trial.
     resize = function(n_patients){
 
@@ -296,6 +301,26 @@ Trials <- R6::R6Class(
              private$get_number_patients(), '>. ')
       }
 
+      ## Reserved enroll times that are already in the past cannot be used:
+      ## they exist when planned enrollment was completed before the current
+      ## milestone. Added patients are enrolled after the current time, at
+      ## the accrual rate in effect then.
+      reserved <- private$enroll_time_with_redundant
+      reserved <- reserved[reserved > self$get_current_time()]
+
+      if(n_patients - private$get_number_patients() > length(reserved)){
+        stop('resize() cannot add <',
+             n_patients - private$get_number_patients(),
+             '> patients at time <', self$get_current_time(), '>: ',
+             'at most <', length(reserved), '> more patients can be ',
+             'enrolled after it. ',
+             'Enrollment is planned for up to 10 times the initial ',
+             'sample size, so this setting is likely unrealistic. Check: \n',
+             '(1) Is the sample size increased far beyond the initial one?\n',
+             '(2) Is enrollment resumed long after it was completed?')
+      }
+
+      private$enroll_time_with_redundant <- reserved
       private$n_patients <- n_patients
 
       private$roll_back()
