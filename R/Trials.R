@@ -2878,7 +2878,11 @@ Trials <- R6::R6Class(
         )
       }
 
-      event_counts_per_arm[['patient_id']] <- as.integer(tabulate(arm_factor))
+      ## nbins is needed when no patient is enrolled yet: tabulate() on an
+      ## empty factor returns one bin, not zero.
+      event_counts_per_arm[['patient_id']] <- as.integer(
+        tabulate(arm_factor, nbins = length(arms_in_locked))
+      )
 
       n_events <- as.data.frame(t(colSums(event_counts_per_arm[, -1])))
       n_events[['arms']] <- I(list(event_counts_per_arm))

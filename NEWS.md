@@ -1,3 +1,9 @@
+# TrialSimulator 1.39.1
+
+## Bug fixes
+
+- A milestone can now be triggered before the first patient is enrolled, e.g., when accrual starts with a pause. It used to fail with an obscure error.
+
 # TrialSimulator 1.39.0
 
 ## Bug fixes
