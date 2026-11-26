@@ -275,11 +275,16 @@ Trials <- R6::R6Class(
     ## ---- adaptation methods (call within action functions) ------------------
 
     #' @description
-    #' resize a trial with a greater sample size. This function is used to
-    #' update the maximum sample size adaptively after sample size reassessment.
-    #' Note that this function should be called within action functions.
-    #' It is users' responsibility to ensure it and \code{TrialSimulator} has
-    #' no way to track this.
+    #' change the maximum sample size of a trial. This function is used to
+    #' update the sample size adaptively, e.g., after sample size
+    #' reassessment, or to stop enrollment while enrolled patients are still
+    #' followed. Note that this function should be called within action
+    #' functions.
+    #'
+    #' The sample size can be increased, or decreased to no less than the
+    #' number of patients enrolled by the current milestone. Setting it to
+    #' that number, e.g.,
+    #' \code{nrow(trial$get_locked_data(milestone_name))}, stops enrollment.
     #'
     #' Added patients are enrolled after the current milestone, at the
     #' accrual rate planned for that time. To use another rate, call
@@ -295,10 +300,21 @@ Trials <- R6::R6Class(
              'has been triggered. ')
       }
 
-      if(n_patients <= private$get_number_patients()){
-        stop('TrialSimulator can only increase sample size of a trial. ',
-             'When calling Trials$resize(n_patients), use n_patients > <',
-             private$get_number_patients(), '>. ')
+      stopifnot(is.numeric(n_patients) &&
+                  (length(n_patients) == 1) &&
+                  is.wholenumber(n_patients))
+
+      n_enrolled <- sum(private$get_trial_data()$enroll_time <=
+                          self$get_current_time())
+
+      if(n_patients < n_enrolled){
+        stop('resize() cannot reduce the sample size to <', n_patients,
+             '>: <', n_enrolled, '> patients are already enrolled at time <',
+             self$get_current_time(), '>. ')
+      }
+
+      if(n_patients == private$get_number_patients()){
+        return(invisible(NULL))
       }
 
       ## Reserved enroll times that are already in the past cannot be used:
@@ -4212,7 +4228,21 @@ Trials <- R6::R6Class(
       ## we need to add more enroll time into private$enroll_time from
       ## private$enroll_time_with_redundant.
       ##
-      if(nrow(private$get_trial_data()) != private$get_number_patients()){
+      if(nrow(private$get_trial_data()) > private$get_number_patients()){
+
+        ## The trial is resized to a smaller one. The latest planned enroll
+        ## times are returned to the front of the reserve, so that they are
+        ## the first to be used if the trial is resized up again.
+        number_dropped <- nrow(private$get_trial_data()) - private$get_number_patients()
+        number_planned <- length(private$enroll_time)
+        stopifnot(number_dropped <= number_planned)
+
+        private$enroll_time_with_redundant <-
+          c(tail(private$enroll_time, number_dropped),
+            private$enroll_time_with_redundant)
+        private$enroll_time <- head(private$enroll_time, number_planned - number_dropped)
+
+      }else if(nrow(private$get_trial_data()) < private$get_number_patients()){
 
         number_new_patients <- private$get_number_patients() - nrow(private$get_trial_data())
         if(length(private$enroll_time_with_redundant) < number_new_patients){

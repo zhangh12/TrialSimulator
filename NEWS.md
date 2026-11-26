@@ -1,5 +1,9 @@
 # TrialSimulator 1.39.1
 
+## Updates
+
+- `resize()` can now reduce the sample size, down to the number of patients enrolled by the current milestone. Resizing to that number stops enrollment while enrolled patients are still followed.
+
 ## Bug fixes
 
 - A milestone can now be triggered before the first patient is enrolled, e.g., when accrual starts with a pause. It used to fail with an obscure error.

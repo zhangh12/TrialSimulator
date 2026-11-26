@@ -475,7 +475,7 @@ Adaptations that are currently supported are summarized below:
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 | Extend a trial           | `trial$update_milestone()` + `trial$stop_followup()`   | actual patient or event accrual is slower than expected |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
-| Increase sample size[^1] | `trial$resize()`                                       | sample size reassessment                                |
+| Change sample size[^1]   | `trial$resize()`                                       | sample size reassessment; stop enrollment               |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 | Eliminate sub-population | `trial$update_generator()`                             | enrichment design; data model changes over time         |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
