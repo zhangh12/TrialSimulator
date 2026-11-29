@@ -33,7 +33,6 @@ to learn how to define milestones when performing simulation using
 \item \href{#method-Milestones-set_action_function}{\code{Milestones$set_action_function()}}
 \item \href{#method-Milestones-get_trigger_status}{\code{Milestones$get_trigger_status()}}
 \item \href{#method-Milestones-reset}{\code{Milestones$reset()}}
-\item \href{#method-Milestones-probe_trigger_time}{\code{Milestones$probe_trigger_time()}}
 \item \href{#method-Milestones-trigger_milestone}{\code{Milestones$trigger_milestone()}}
 \item \href{#method-Milestones-mute}{\code{Milestones$mute()}}
 \item \href{#method-Milestones-clone}{\code{Milestones$clone()}}
@@ -158,37 +157,6 @@ design.
 \if{html}{\out{<div class="r">}}\preformatted{Milestones$reset()}\if{html}{\out{</div>}}
 }
 
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Milestones-probe_trigger_time"></a>}}
-\if{latex}{\out{\hypertarget{method-Milestones-probe_trigger_time}{}}}
-\subsection{Method \code{probe_trigger_time()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-return the time at which the trigger condition would be met given the
-current state of the trial, without locking data or executing the
-action. The listener uses it to find the milestone to be triggered
-next. Warnings and errors are muted here; they are raised when the
-milestone is triggered.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Milestones$probe_trigger_time(trial)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{trial}}{a \code{Trial} object.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-a list of \code{time} and \code{clean}. \code{time} is
-\code{Inf} if the condition cannot be met, or cannot be evaluated
-yet, e.g., when it refers to an arm to be added by another milestone.
-\code{clean} is \code{TRUE} if \code{time} is finite and no warning
-was raised, in which case \code{time} can be passed to
-\code{trigger_milestone()} as is.
-}
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Milestones-trigger_milestone"></a>}}

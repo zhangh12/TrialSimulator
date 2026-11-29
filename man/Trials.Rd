@@ -290,7 +290,6 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-eventNumberReestimationFromConditionalPower}{\code{Trials$eventNumberReestimationFromConditionalPower()}}
 \item \href{#method-Trials-add_regimen}{\code{Trials$add_regimen()}}
 \item \href{#method-Trials-lock_data}{\code{Trials$lock_data()}}
-\item \href{#method-Trials-get_condition_state}{\code{Trials$get_condition_state()}}
 \item \href{#method-Trials-get_data_lock_time_by_calendar_time}{\code{Trials$get_data_lock_time_by_calendar_time()}}
 \item \href{#method-Trials-get_data_lock_time_by_event_number}{\code{Trials$get_data_lock_time_by_event_number()}}
 \item \href{#method-Trials-get_data_lock_time_by_enrollment}{\code{Trials$get_data_lock_time_by_enrollment()}}
@@ -301,8 +300,6 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-reset}{\code{Trials$reset()}}
 \item \href{#method-Trials-make_arms_snapshot}{\code{Trials$make_arms_snapshot()}}
 \item \href{#method-Trials-has_been_run}{\code{Trials$has_been_run()}}
-\item \href{#method-Trials-is_stopped}{\code{Trials$is_stopped()}}
-\item \href{#method-Trials-save_untriggered_milestones}{\code{Trials$save_untriggered_milestones()}}
 \item \href{#method-Trials-pop_milestone_updates}{\code{Trials$pop_milestone_updates()}}
 \item \href{#method-Trials-print}{\code{Trials$print()}}
 \item \href{#method-Trials-clone}{\code{Trials$clone()}}
@@ -1666,23 +1663,6 @@ future reference.}
 }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Trials-get_condition_state"></a>}}
-\if{latex}{\out{\hypertarget{method-Trials-get_condition_state}{}}}
-\subsection{Method \code{get_condition_state()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-return everything in a trial that triggering conditions of milestones
-are evaluated on: trial data, and names of arms in the trial or ever
-added. The listener compares it between milestones with
-\code{identical()}, to know whether trigger times that are already
-computed remain valid. The comparison is by reference when trial data
-are not altered, thus cheap.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Trials$get_condition_state()}\if{html}{\out{</div>}}
-}
-
-}
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Trials-get_data_lock_time_by_calendar_time"></a>}}
 \if{latex}{\out{\hypertarget{method-Trials-get_data_lock_time_by_calendar_time}{}}}
 \subsection{Method \code{get_data_lock_time_by_calendar_time()}}{
@@ -1912,42 +1892,6 @@ run-twice guard and simulate from a dirty state.
 \if{html}{\out{<div class="r">}}\preformatted{Trials$has_been_run()}\if{html}{\out{</div>}}
 }
 
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Trials-is_stopped"></a>}}
-\if{latex}{\out{\hypertarget{method-Trials-is_stopped}{}}}
-\subsection{Method \code{is_stopped()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-\code{TRUE} if \code{stop_trial()} has been called in the current
-replicate. It is checked by the listener right after each action
-function returns.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Trials$is_stopped()}\if{html}{\out{</div>}}
-}
-
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Trials-save_untriggered_milestones"></a>}}
-\if{latex}{\out{\hypertarget{method-Trials-save_untriggered_milestones}{}}}
-\subsection{Method \code{save_untriggered_milestones()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-record that milestones are not triggered because the trial is
-stopped: their time is saved as \code{Inf} in the output. They are not
-added to \code{get_milestone_time()}, which holds triggered
-milestones only.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Trials$save_untriggered_milestones(milestone_names)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{milestone_names}}{character vector. Names of milestones.}
-}
-\if{html}{\out{</div>}}
-}
 }
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-Trials-pop_milestone_updates"></a>}}

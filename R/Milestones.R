@@ -25,6 +25,38 @@ Milestones <- R6::R6Class(
   'Milestones',
 
   private = list(
+    ## @description
+    ## return the time at which the trigger condition would be met given the
+    ## current state of the trial, without locking data or executing the
+    ## action. The listener uses it to find the milestone to be triggered
+    ## next. Warnings and errors are muted here; they are raised when the
+    ## milestone is triggered.
+    ## @param trial a \code{Trial} object.
+    ## @return a list of \code{time} and \code{clean}. \code{time} is
+    ## \code{Inf} if the condition cannot be met, or cannot be evaluated
+    ## yet, e.g., when it refers to an arm to be added by another milestone.
+    ## \code{clean} is \code{TRUE} if \code{time} is finite and no warning
+    ## was raised, in which case \code{time} can be passed to
+    ## \code{trigger_milestone()} as is.
+    probe_trigger_time = function(trial){
+      clean <- TRUE
+      time <- tryCatch(
+        withCallingHandlers(
+          as.numeric(private$get_trigger_condition()$get_trigger_time(trial)),
+          warning = function(w){
+            clean <<- FALSE
+            invokeRestart('muffleWarning')
+          }
+        ),
+        error = function(e) Inf
+      )
+
+      if(length(time) != 1 || is.na(time)){
+        time <- Inf
+      }
+
+      list(time = time, clean = clean && is.finite(time))
+    },
     name = NULL,
     type = NULL,
     trigger_condition = NULL,
@@ -249,41 +281,6 @@ Milestones <- R6::R6Class(
       private$trigger_condition <- private$original_trigger_condition
       private$action <- private$original_action
       private$action_args <- private$original_action_args
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return the time at which the trigger condition would be met given the
-    #' current state of the trial, without locking data or executing the
-    #' action. The listener uses it to find the milestone to be triggered
-    #' next. Warnings and errors are muted here; they are raised when the
-    #' milestone is triggered.
-    #' @param trial a \code{Trial} object.
-    #' @return a list of \code{time} and \code{clean}. \code{time} is
-    #' \code{Inf} if the condition cannot be met, or cannot be evaluated
-    #' yet, e.g., when it refers to an arm to be added by another milestone.
-    #' \code{clean} is \code{TRUE} if \code{time} is finite and no warning
-    #' was raised, in which case \code{time} can be passed to
-    #' \code{trigger_milestone()} as is.
-    probe_trigger_time = function(trial){
-      clean <- TRUE
-      time <- tryCatch(
-        withCallingHandlers(
-          as.numeric(private$get_trigger_condition()$get_trigger_time(trial)),
-          warning = function(w){
-            clean <<- FALSE
-            invokeRestart('muffleWarning')
-          }
-        ),
-        error = function(e) Inf
-      )
-
-      if(length(time) != 1 || is.na(time)){
-        time <- Inf
-      }
-
-      list(time = time, clean = clean && is.finite(time))
     },
 
     #' @description

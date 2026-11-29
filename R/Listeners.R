@@ -64,14 +64,15 @@ Listeners <- R6::R6Class(
         return(NULL)
       }
 
-      state <- trial$get_condition_state()
+      state <- private_of(trial)$get_condition_state()
       if(!identical(state, private$probed_on)){
         private$probed <- list()
         private$probed_on <- state
       }
 
       for(name in setdiff(names(pending), names(private$probed))){
-        private$probed[[name]] <- pending[[name]]$probe_trigger_time(trial)
+        private$probed[[name]] <-
+          private_of(pending[[name]])$probe_trigger_time(trial)
       }
 
       times <- vapply(private$probed[names(pending)],
@@ -247,11 +248,11 @@ Listeners <- R6::R6Class(
             ## stop_trial() was called in the action just executed:
             ## remaining milestones are not triggered, and their time is
             ## recorded as Inf.
-            if(trial$is_stopped()){
+            if(private_of(trial)$is_stopped()){
               untriggered <- names(Filter(
                 function(milestone) !milestone$get_trigger_status(),
                 private$milestones))
-              trial$save_untriggered_milestones(untriggered)
+              private_of(trial)$save_untriggered_milestones(untriggered)
 
               if(!private$silent && length(untriggered) > 0){
                 message('Milestone(s) <',
@@ -272,7 +273,7 @@ Listeners <- R6::R6Class(
           }
         )
 
-        if(trial$is_stopped()){
+        if(private_of(trial)$is_stopped()){
           break
         }
       }

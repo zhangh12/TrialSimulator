@@ -3038,23 +3038,6 @@ Trials <- R6::R6Class(
     #' @description
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
-    #' return everything in a trial that triggering conditions of milestones
-    #' are evaluated on: trial data, and names of arms in the trial or ever
-    #' added. The listener compares it between milestones with
-    #' \code{identical()}, to know whether trigger times that are already
-    #' computed remain valid. The comparison is by reference when trial data
-    #' are not altered, thus cheap.
-    get_condition_state = function(){
-      list(
-        trial_data = private$get_trial_data(),
-        arms = self$get_arms_name(),
-        arms_ever_added = names(private$arm_time)
-      )
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
     #' given the calendar time to lock the data, return it with event counts of
     #' each of the endpoints.
     #' @param calendar_time numeric. Calendar time to lock the data
@@ -3642,32 +3625,6 @@ Trials <- R6::R6Class(
     #' @description
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
-    #' \code{TRUE} if \code{stop_trial()} has been called in the current
-    #' replicate. It is checked by the listener right after each action
-    #' function returns.
-    is_stopped = function(){
-      private$stopped
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' record that milestones are not triggered because the trial is
-    #' stopped: their time is saved as \code{Inf} in the output. They are not
-    #' added to \code{get_milestone_time()}, which holds triggered
-    #' milestones only.
-    #' @param milestone_names character vector. Names of milestones.
-    save_untriggered_milestones = function(milestone_names){
-      for(milestone_name in milestone_names){
-        self$save(value = Inf,
-                  name = paste0('milestone_time_<', milestone_name, '>'))
-      }
-      invisible(NULL)
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
     #' return and clear the queue of milestone update requests scheduled by
     #' \code{update_milestone()} within the current action function. It is
     #' called by the listener right after each action function returns, to
@@ -3703,6 +3660,42 @@ Trials <- R6::R6Class(
   ),
 
   private = list(
+    ## @description
+    ## return everything in a trial that triggering conditions of milestones
+    ## are evaluated on: trial data, and names of arms in the trial or ever
+    ## added. The listener compares it between milestones with
+    ## \code{identical()}, to know whether trigger times that are already
+    ## computed remain valid. The comparison is by reference when trial data
+    ## are not altered, thus cheap.
+    get_condition_state = function(){
+      list(
+        trial_data = private$get_trial_data(),
+        arms = self$get_arms_name(),
+        arms_ever_added = names(private$arm_time)
+      )
+    },
+
+    ## @description
+    ## \code{TRUE} if \code{stop_trial()} has been called in the current
+    ## replicate. It is checked by the listener right after each action
+    ## function returns.
+    is_stopped = function(){
+      private$stopped
+    },
+
+    ## @description
+    ## record that milestones are not triggered because the trial is
+    ## stopped: their time is saved as \code{Inf} in the output. They are not
+    ## added to \code{get_milestone_time()}, which holds triggered
+    ## milestones only.
+    ## @param milestone_names character vector. Names of milestones.
+    save_untriggered_milestones = function(milestone_names){
+      for(milestone_name in milestone_names){
+        self$save(value = Inf,
+                  name = paste0('milestone_time_<', milestone_name, '>'))
+      }
+      invisible(NULL)
+    },
     seed = NULL,
     name = NULL,
     description = NULL,
