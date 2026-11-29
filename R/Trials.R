@@ -3201,12 +3201,7 @@ Trials <- R6::R6Class(
         }
       }
 
-      lock_time <-
-        case_when(
-          type %in% 'all' ~ max(milestone_times),
-          type %in% 'any' ~ min(milestone_times),
-          TRUE ~ -Inf
-        )
+      lock_time <- if(type == 'all') max(milestone_times) else min(milestone_times)
 
       lock_time
 

@@ -64,4 +64,22 @@ interim_action <- function(trial){
   }
 }
 
+## leave the action function right after stopping the trial: return()
+## skips the rest of it, e.g., the sample size reassessment below
+interim_action <- function(trial){
+  locked_data <- trial$get_locked_data('interim')
+  fit <- fitLogrank(Surv(os, os_event) ~ arm, placebo = 'pbo',
+                    data = locked_data, alternative = 'less')
+
+  if(fit$z > 0){
+    trial$save(value = 'futility', name = 'decision')
+    stop_trial(trial)
+    return()
+  }
+
+  ## not executed if the trial is stopped
+  trial$save(value = 'continue', name = 'decision')
+  resize(trial, n_patients = 400)
+}
+
 }
