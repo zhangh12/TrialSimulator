@@ -95,11 +95,11 @@ Arms <- R6::R6Class(
 
       for(ep in endpoint_list){
         stopifnot(inherits(ep, 'Endpoints'))
-        if(ep$get_uid() %in% names(private$endpoints)){
-          stop('Endpoint <', ep$get_uid(), '> is already in the arm <',
+        if(private_of(ep)$get_uid() %in% names(private$endpoints)){
+          stop('Endpoint <', private_of(ep)$get_uid(), '> is already in the arm <',
                self$get_name(), '>. ')
         }
-        private$endpoints[[ep$get_uid()]] <- ep
+        private$endpoints[[private_of(ep)$get_uid()]] <- ep
       }
     },
 
@@ -154,7 +154,7 @@ Arms <- R6::R6Class(
 
       ## radix sort mirrors the canonical uid built in Endpoints$initialize()
       uid <- paste0(sort(endpoint_name, method = 'radix'), collapse = '/')
-      private$endpoints[[uid]]$update_generator(generator, ...)
+      private_of(private$endpoints[[uid]])$update_generator(generator, ...)
 
     },
 
