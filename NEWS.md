@@ -2,7 +2,7 @@
 
 ## Updates
 
-- New function `sync()` runs trials of several controllers together on the same calendar time, e.g., `sync(controller(trial1, listener1), controller(trial2, listener2))$run(n = 1000)`. Milestones of all trials are triggered in the order of time, and outputs stay in the controllers.
+- New function `sync()` runs trials of several controllers together on the same calendar time, e.g., `sync(controller(trial1, listener1), controller(trial2, listener2))$run(n = 1000)`. Milestones of all trials are triggered in the order of time, and outputs stay in the controllers. Parallel execution is supported.
 - `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
 
 ## Bug fixes

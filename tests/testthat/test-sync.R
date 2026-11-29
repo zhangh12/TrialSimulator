@@ -9,20 +9,26 @@ make_arm <- function(name, rate) {
 }
 
 ## T1 enrolls from time 0; T2 starts at month 12
+## Arms are created before trial(): creating an arm draws random numbers,
+## which would otherwise fall between setting the seed and generating data.
 make_t1 <- function(seed = 1) {
+  pbo <- make_arm('pbo', .05)
+  trt <- make_arm('trt', .04)
   tr <- trial(name = 'T1', n_patients = 200, seed = seed, silent = TRUE,
               enroller = StaggeredRecruiter,
               accrual_rate = data.frame(end_time = Inf, piecewise_rate = 10))
-  tr$add_arms(sample_ratio = c(1, 1), make_arm('pbo', .05), make_arm('trt', .04))
+  tr$add_arms(sample_ratio = c(1, 1), pbo, trt)
   tr
 }
 
 make_t2 <- function(seed = 2, name = 'T2') {
+  soc <- make_arm('soc', .06)
+  new <- make_arm('new', .04)
   tr <- trial(name = name, n_patients = 120, seed = seed, silent = TRUE,
               enroller = StaggeredRecruiter,
               accrual_rate = data.frame(end_time = c(12, Inf),
                                         piecewise_rate = c(0, 8)))
-  tr$add_arms(sample_ratio = c(1, 2), make_arm('soc', .06), make_arm('new', .04))
+  tr$add_arms(sample_ratio = c(1, 2), soc, new)
   tr
 }
 
@@ -55,6 +61,39 @@ t2_milestones <- function(log = function(...) NULL) {
               }),
     milestone(name = 'fa', when = calendarTime(time = 60),
               action = function(trial) log('T2', 'fa', trial$get_current_time()))
+  )
+}
+
+## controllers of trials whose actions draw random numbers, so that a
+## replicate depends on seeds of both trials and on the order of their
+## milestones
+random_controllers <- function(seed1 = NULL, seed2 = NULL) {
+  t1 <- make_t1(seed = seed1)
+  t2 <- make_t2(seed = seed2)
+  list(
+    c1 = controller(t1, make_listener(
+      milestone(name = 'ia', when = eventNumber(endpoint = 'os', n = 40),
+                action = function(trial) {
+                  trial$save(runif(1), 'u_ia')
+                  resize(trial, n_patients = 260)
+                }),
+      milestone(name = 'fa', when = eventNumber(endpoint = 'os', n = 150),
+                action = function(trial) {
+                  trial$save(sum(trial$get_locked_data('fa')$os), 'sum_os')
+                })
+    )),
+    c2 = controller(t2, make_listener(
+      milestone(name = 'start', when = calendarTime(time = 12),
+                action = function(trial) {
+                  update_sample_ratio(trial, arm_names = c('soc', 'new'),
+                                      sample_ratios = c(1, 1))
+                }),
+      milestone(name = 'fa', when = eventNumber(endpoint = 'os', n = 80),
+                action = function(trial) {
+                  trial$save(sum(trial$get_locked_data('fa')$os), 'sum_os')
+                  trial$save(runif(1), 'u_fa')
+                })
+    ))
   )
 }
 
@@ -268,12 +307,68 @@ test_that('arguments of sync() are validated', {
 
 })
 
-test_that('parallel execution of sync() is refused for now', {
+test_that('a replicate is reproduced from the seeds of all trials', {
 
-  ctls <- make_controllers()
-  expect_error(sync(ctls$c1, ctls$c2)$run(n = 4, n_workers = 2,
-                                          plot_event = FALSE, silent = TRUE),
-               'not supported yet')
+  ctls <- random_controllers()
+  sync(ctls$c1, ctls$c2)$run(n = 3, plot_event = FALSE, silent = TRUE)
+  third1 <- ctls$c1$get_output()[3, ]
+  third2 <- ctls$c2$get_output()[3, ]
+
+  again <- random_controllers(seed1 = third1$seed, seed2 = third2$seed)
+  sync(again$c1, again$c2)$run(n = 1, plot_event = FALSE, silent = TRUE)
+
+  expect_equal(again$c1$get_output(), third1, ignore_attr = TRUE)
+  expect_equal(again$c2$get_output(), third2, ignore_attr = TRUE)
+
+})
+
+test_that('trials of sync() are run in parallel', {
+
+  skip_if(Sys.getenv("R_COVR") == "true",
+          "n_workers > 1 spawns R processes that covr cannot trace")
+  skip_if_not_installed('mirai')
+  ## workers load the installed package
+  installed <- tryCatch(
+    utils::packageDescription('TrialSimulator', lib.loc = .libPaths(),
+                              fields = 'Version'),
+    warning = function(w) NA, error = function(e) NA)
+  skip_if(!identical(as.character(installed),
+                     as.character(utils::packageVersion('TrialSimulator'))),
+          'installed TrialSimulator is not the version being tested')
+
+  ctls <- random_controllers()
+  sync(ctls$c1, ctls$c2)$run(n = 5, n_workers = 2, plot_event = FALSE,
+                             silent = TRUE)
+  out1 <- ctls$c1$get_output()
+  out2 <- ctls$c2$get_output()
+
+  expect_equal(nrow(out1), 5)
+  expect_equal(nrow(out2), 5)
+  ## workers do not repeat each other
+  expect_equal(anyDuplicated(c(out1$seed, out2$seed)), 0)
+  expect_equal(anyDuplicated(out1$u_ia), 0)
+
+  ## a replicate run on a worker is reproduced sequentially from its seeds
+  again <- random_controllers(seed1 = out1$seed[4], seed2 = out2$seed[4])
+  sync(again$c1, again$c2)$run(n = 1, plot_event = FALSE, silent = TRUE)
+  expect_equal(again$c1$get_output(), out1[4, ], ignore_attr = TRUE)
+  expect_equal(again$c2$get_output(), out2[4, ], ignore_attr = TRUE)
+
+  ## more workers than replicates
+  ctls <- random_controllers()
+  sync(ctls$c1, ctls$c2)$run(n = 1, n_workers = 2, plot_event = FALSE,
+                             silent = TRUE)
+  expect_equal(nrow(ctls$c1$get_output()), 1)
+
+  ## an error on a worker stops the simulation
+  ctls <- random_controllers()
+  c3 <- controller(make_t2(name = 'T3'), make_listener(
+    milestone(name = 'start', when = calendarTime(time = 12),
+              action = function(trial) stop('something is wrong'))
+  ))
+  expect_error(sync(ctls$c1, c3)$run(n = 4, n_workers = 2,
+                                     plot_event = FALSE, silent = TRUE),
+               'something is wrong')
 
 })
 

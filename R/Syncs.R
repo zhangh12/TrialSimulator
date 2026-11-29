@@ -103,6 +103,16 @@ Syncs <- R6::R6Class(
     },
 
     ## @description
+    ## restore all trials and listeners to their as-designed state, with new
+    ## seeds drawn one trial after another, for the next replicate.
+    reset_trials_ = function(){
+      for(i in seq_along(private$trials)){
+        private$trials[[i]]$reset()
+        private$listeners[[i]]$reset()
+      }
+    },
+
+    ## @description
     ## append outputs of replicates to the controllers. The controllers are
     ## marked as run by run(), not here.
     ## @param outputs a list of replicates, each a list of one-row data
@@ -180,10 +190,7 @@ Syncs <- R6::R6Class(
         }
 
         if(idx < n){
-          for(i in seq_along(private$trials)){
-            private$trials[[i]]$reset()
-            private$listeners[[i]]$reset()
-          }
+          private$reset_trials_()
         }
       }
 
@@ -192,6 +199,78 @@ Syncs <- R6::R6Class(
       if(!is.null(bar_id)){
         cli_progress_done(id = bar_id)
       }
+
+    },
+
+    ## @description
+    ## run replicates on parallel workers. Trials and listeners are
+    ## serialized together, and every worker builds controllers and a sync
+    ## object of its own from the copies, see run_sync_on_worker().
+    ## Outputs of workers are appended to the controllers in the order of
+    ## workers, so that rows of the controllers still match.
+    run_parallel_ = function(n, n_workers, silent, tidy){
+
+      if(!requireNamespace("mirai", quietly = TRUE)){
+        stop('Package "mirai" is required for parallel execution (n_workers > 1). ',
+             'Install it with install.packages("mirai").')
+      }
+
+      ## make_arms_snapshot() has already been called in run(), so the
+      ## snapshots are baked into the serialized bytes.
+      pairs_raw <- serialize(
+        lapply(seq_along(private$trials),
+               function(i){
+                 list(private$trials[[i]]$clone(deep = TRUE),
+                      private$listeners[[i]]$clone(deep = TRUE))
+               }),
+        NULL)
+
+      reps_per_worker <- rep(floor(n / n_workers), n_workers)
+      remainder <- n %% n_workers
+      if(remainder > 0){
+        reps_per_worker[1:remainder] <- reps_per_worker[1:remainder] + 1L
+      }
+      ## a worker without replicate is not launched
+      reps_per_worker <- reps_per_worker[reps_per_worker > 0]
+      n_workers <- length(reps_per_worker)
+
+      with(
+        mirai::daemons(n_workers),
+        {
+          tasks <- vector("list", n_workers)
+          for(i in seq_len(n_workers)){
+            tasks[[i]] <- mirai::mirai(
+              run_sync_on_worker(pairs_raw, reps, silent, tidy),
+              run_sync_on_worker = run_sync_on_worker,
+              pairs_raw = pairs_raw,
+              reps = reps_per_worker[i],
+              silent = silent,
+              tidy = tidy
+            )
+          }
+
+          ## Collect results; fail-fast on first error
+          for(i in seq_len(n_workers)){
+            result <- mirai::call_mirai(tasks[[i]])$data
+
+            ## Unexpected worker-level failure (e.g. package not found,
+            ## serialization issue)
+            if(mirai::is_error_value(result)){
+              stop('Worker <', i, '> failed unexpectedly: ', result)
+            }
+
+            ## matched with the controllers by trial names
+            private$write_output(list(result$outputs))
+
+            ## Expected simulation error (from stop() in user action functions)
+            if(!is.null(result$error)){
+              stop(result$error)
+            }
+          }
+        }
+      )
+
+      RNGkind('default')
 
     }
   ),
@@ -290,10 +369,6 @@ Syncs <- R6::R6Class(
 
       stopifnot(is.logical(tidy) && length(tidy) == 1 && !is.na(tidy))
 
-      if(n_workers > 1){
-        stop('Parallel execution of trials in sync() is not supported yet. ')
-      }
-
       ## a failed run also counts, see Controllers$run()
       on.exit(
         for(ctrl in private$controllers){
@@ -319,7 +394,11 @@ Syncs <- R6::R6Class(
         }
       }
 
-      private$run_sequential_(n, plot_event, silent, tidy)
+      if(n_workers == 1){
+        private$run_sequential_(n, plot_event, silent, tidy)
+      }else{
+        private$run_parallel_(n, n_workers, silent, tidy)
+      }
 
       invisible(self)
     }
@@ -353,4 +432,38 @@ with_trial_name <- function(expr, trial_name){
       }
     }
   )
+}
+
+## Run replicates of trials of a sync object on a parallel worker. It is
+## defined in the package namespace, so that it is shipped to the worker
+## with access to internal functions of the package.
+## @param pairs_raw serialized list of trial and listener pairs.
+## @param reps number of replicates to run on the worker.
+## @return a list of outputs, one data frame per trial named by trial
+## names, and the error message (NULL if no error).
+run_sync_on_worker <- function(pairs_raw, reps, silent, tidy){
+
+  ## see comments in Controllers$run_parallel_()
+  RNGkind('default')
+
+  pairs <- unserialize(pairs_raw)
+  controllers <- lapply(pairs, function(pair) controller(pair[[1]], pair[[2]]))
+  sim <- do.call(sync, controllers)
+
+  ## trials come with the seeds of the main process; draw new ones so that
+  ## workers do not repeat the same first replicate
+  private_of(sim)$reset_trials_()
+
+  error_msg <- tryCatch(
+    {
+      sim$run(n = reps, n_workers = 1, plot_event = FALSE,
+              silent = silent, tidy = tidy)
+      NULL
+    },
+    error = function(e) e$message
+  )
+
+  list(outputs = lapply(private_of(sim)$controllers,
+                        function(ctrl) ctrl$get_output(simplify = FALSE)),
+       error = error_msg)
 }
