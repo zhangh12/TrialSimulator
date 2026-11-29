@@ -26,6 +26,128 @@ Milestones <- R6::R6Class(
 
   private = list(
     ## @description
+    ## return name of milestone
+    get_name = function(){
+      private$name
+    },
+
+    ## @description
+    ## replace the trigger condition of a not-yet-triggered milestone. This
+    ## is invoked by the listener when it applies an update requested through
+    ## \code{Trials$update_milestone()} within an action function. The
+    ## as-designed condition, frozen at construction, is restored by
+    ## \code{reset()} between simulation replicates.
+    ## @param trigger_condition an object of class \code{Condition}. See
+    ## \code{trigger_condition} of \code{milestone()}.
+    set_trigger_condition = function(trigger_condition){
+      if(private$get_trigger_status()){
+        stop('Milestone <', private$get_name(), '> has already been triggered ',
+             'and its trigger condition can no longer be updated. ')
+      }
+      if(!('Condition' %in% class(trigger_condition))){
+        stop('The replacement trigger condition of milestone <',
+             private$get_name(), '> should be created by functions <',
+             'eventNumber, calendarTime, enrollment',
+             '> and their combination using (), & and |. ')
+      }
+      private$trigger_condition <- trigger_condition
+    },
+
+    ## @description
+    ## replace the action function (and its fixed arguments) of a
+    ## not-yet-triggered milestone. This is invoked by the listener when it
+    ## applies an update requested through \code{Trials$update_milestone()}
+    ## within an action function. The action in effect at construction is
+    ## restored by \code{reset()} between simulation replicates.
+    ## @param action function to execute when the milestone triggers. See
+    ## \code{action} of \code{milestone()}.
+    ## @param action_args named list. Fixed arguments of \code{action},
+    ## corresponding to \code{...} of \code{milestone()}.
+    set_action_function = function(action, action_args = list()){
+      if(private$get_trigger_status()){
+        stop('Milestone <', private$get_name(), '> has already been triggered ',
+             'and its action can no longer be updated. ')
+      }
+      if(!is.function(action)){
+        stop('The replacement action of milestone <', private$get_name(),
+             '> must be a function. ')
+      }
+      private$validate_action(action, action_args, private$get_name())
+      private$action <- action
+      private$action_args <- action_args
+    },
+
+    ## @description
+    ## return trigger status
+    get_trigger_status = function(){
+      private$triggered
+    },
+
+    ## @description
+    ## reset an milestone so that it can be triggered again. Usually, this is called
+    ## before the controller of a trial can run additional replicates
+    ## of simulation. If the trigger condition or the action was replaced
+    ## in-run through \code{Trials$update_milestone()}, the as-designed
+    ## version is restored so that every replicate starts from the original
+    ## design.
+    reset = function(){
+      private$triggered <- FALSE
+      private$cancelled_at <- NULL
+
+      ## restore the as-designed trigger condition and action fixed at
+      ## construction; for a milestone that was never updated in-run this
+      ## reassigns the same objects and is a no-op
+      private$trigger_condition <- private$original_trigger_condition
+      private$action <- private$original_action
+      private$action_args <- private$original_action_args
+    },
+
+    ## @description
+    ## trigger an milestone (always TRUE) and execute action accordingly. It calls
+    ## Trial$get_data_lock_time() to lock data based on conditions implemented
+    ## in Milestones$trigger_condition. If time that meets the condition cannot be
+    ## found, Trial$get_data_lock_time() will throw an error and stop the
+    ## program. This means that user needs to adjust their trigger_condition
+    ## (e.g., target number of events (target_n_events) is impossible to
+    ## reach).
+    ## @param trial a \code{Trial} object.
+    ## @param data_lock_time numeric. Time at which the trigger condition is
+    ## met, if already known from \code{probe_trigger_time()}. The condition
+    ## is evaluated if \code{NULL}.
+    trigger_milestone = function(trial, data_lock_time = NULL){
+      if(private$get_trigger_status()){
+        if(!private$silent){
+          message('Milestone <', private$get_name(),
+                  '> has already been triggered before, thus is skipped. ')
+        }
+        return(NULL)
+      }
+
+      ## find time that meets the trigger condition to lock data in trial,
+      ## so that action can be executed on it.
+      if(!private$silent){
+        message('Condition of milestone <', private$get_name(), '> is being checked. \n')
+      }
+
+      if(is.null(data_lock_time)){
+        data_lock_time <- private$get_trigger_condition()$get_trigger_time(trial)
+      }
+
+      ## always lock data after an milestone and before taking actions
+      trial$lock_data(data_lock_time, private$get_name())
+
+      private$execute_action(trial)
+      private$triggered <- TRUE
+    },
+
+    ## @description
+    ## mute all messages (not including warnings)
+    ## @param silent logical.
+    mute = function(silent){
+      private$silent <- silent
+    },
+
+    ## @description
     ## return the time at which the trigger condition would be met given the
     ## current state of the trial, without locking data or executing the
     ## action. The listener uses it to find the milestone to be triggered
@@ -42,7 +164,7 @@ Milestones <- R6::R6Class(
 
       ## conditions created by at() can refer to each other in a circle
       if(private$probing){
-        stop('Triggering condition of milestone <', self$get_name(),
+        stop('Triggering condition of milestone <', private$get_name(),
              '> depends on itself through at(). ')
       }
       private$probing <- TRUE
@@ -206,7 +328,7 @@ Milestones <- R6::R6Class(
       action <- do.call(private$get_action(), c(list(trial), private$action_args))
 
       if(!private$silent && !is.null(action)){
-        message('Action for milestone <', self$get_name(), '> is executed. ')
+        message('Action for milestone <', private$get_name(), '> is executed. ')
       }
 
     },
@@ -272,142 +394,6 @@ Milestones <- R6::R6Class(
       private$original_trigger_condition <- trigger_condition
       private$original_action <- action
       private$original_action_args <- dots
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return name of milestone
-    get_name = function(){
-      private$name
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' replace the trigger condition of a not-yet-triggered milestone. This
-    #' is invoked by the listener when it applies an update requested through
-    #' \code{Trials$update_milestone()} within an action function. The
-    #' as-designed condition, frozen at construction, is restored by
-    #' \code{reset()} between simulation replicates.
-    #' @param trigger_condition an object of class \code{Condition}. See
-    #' \code{trigger_condition} of \code{milestone()}.
-    set_trigger_condition = function(trigger_condition){
-      if(self$get_trigger_status()){
-        stop('Milestone <', self$get_name(), '> has already been triggered ',
-             'and its trigger condition can no longer be updated. ')
-      }
-      if(!('Condition' %in% class(trigger_condition))){
-        stop('The replacement trigger condition of milestone <',
-             self$get_name(), '> should be created by functions <',
-             'eventNumber, calendarTime, enrollment',
-             '> and their combination using (), & and |. ')
-      }
-      private$trigger_condition <- trigger_condition
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' replace the action function (and its fixed arguments) of a
-    #' not-yet-triggered milestone. This is invoked by the listener when it
-    #' applies an update requested through \code{Trials$update_milestone()}
-    #' within an action function. The action in effect at construction is
-    #' restored by \code{reset()} between simulation replicates.
-    #' @param action function to execute when the milestone triggers. See
-    #' \code{action} of \code{milestone()}.
-    #' @param action_args named list. Fixed arguments of \code{action},
-    #' corresponding to \code{...} of \code{milestone()}.
-    set_action_function = function(action, action_args = list()){
-      if(self$get_trigger_status()){
-        stop('Milestone <', self$get_name(), '> has already been triggered ',
-             'and its action can no longer be updated. ')
-      }
-      if(!is.function(action)){
-        stop('The replacement action of milestone <', self$get_name(),
-             '> must be a function. ')
-      }
-      private$validate_action(action, action_args, self$get_name())
-      private$action <- action
-      private$action_args <- action_args
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return trigger status
-    get_trigger_status = function(){
-      private$triggered
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' reset an milestone so that it can be triggered again. Usually, this is called
-    #' before the controller of a trial can run additional replicates
-    #' of simulation. If the trigger condition or the action was replaced
-    #' in-run through \code{Trials$update_milestone()}, the as-designed
-    #' version is restored so that every replicate starts from the original
-    #' design.
-    reset = function(){
-      private$triggered <- FALSE
-      private$cancelled_at <- NULL
-
-      ## restore the as-designed trigger condition and action fixed at
-      ## construction; for a milestone that was never updated in-run this
-      ## reassigns the same objects and is a no-op
-      private$trigger_condition <- private$original_trigger_condition
-      private$action <- private$original_action
-      private$action_args <- private$original_action_args
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' trigger an milestone (always TRUE) and execute action accordingly. It calls
-    #' Trial$get_data_lock_time() to lock data based on conditions implemented
-    #' in Milestones$trigger_condition. If time that meets the condition cannot be
-    #' found, Trial$get_data_lock_time() will throw an error and stop the
-    #' program. This means that user needs to adjust their trigger_condition
-    #' (e.g., target number of events (target_n_events) is impossible to
-    #' reach).
-    #' @param trial a \code{Trial} object.
-    #' @param data_lock_time numeric. Time at which the trigger condition is
-    #' met, if already known from \code{probe_trigger_time()}. The condition
-    #' is evaluated if \code{NULL}.
-    trigger_milestone = function(trial, data_lock_time = NULL){
-      if(self$get_trigger_status()){
-        if(!private$silent){
-          message('Milestone <', self$get_name(),
-                  '> has already been triggered before, thus is skipped. ')
-        }
-        return(NULL)
-      }
-
-      ## find time that meets the trigger condition to lock data in trial,
-      ## so that action can be executed on it.
-      if(!private$silent){
-        message('Condition of milestone <', self$get_name(), '> is being checked. \n')
-      }
-
-      if(is.null(data_lock_time)){
-        data_lock_time <- private$get_trigger_condition()$get_trigger_time(trial)
-      }
-
-      ## always lock data after an milestone and before taking actions
-      trial$lock_data(data_lock_time, self$get_name())
-
-      private$execute_action(trial)
-      private$triggered <- TRUE
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' mute all messages (not including warnings)
-    #' @param silent logical.
-    mute = function(silent){
-      private$silent <- silent
     }
   )
 

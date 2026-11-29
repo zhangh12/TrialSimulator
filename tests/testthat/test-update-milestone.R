@@ -306,16 +306,16 @@ test_that("milestone setters defend against direct misuse", {
   lstn$add_milestones(ms)
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
-  expect_error(ms$set_trigger_condition(calendarTime(time = 9)),
+  expect_error(private_of(ms)$set_trigger_condition(calendarTime(time = 9)),
                "already been triggered")
-  expect_error(ms$set_action_function(doNothing),
+  expect_error(private_of(ms)$set_action_function(doNothing),
                "already been triggered")
 
   # an untriggered milestone still validates the replacement itself
   ms2 <- milestone(name = "fresh", when = calendarTime(time = 5))
-  expect_error(ms2$set_trigger_condition(10),
+  expect_error(private_of(ms2)$set_trigger_condition(10),
                "should be created by functions")
-  expect_error(ms2$set_action_function("not a function"),
+  expect_error(private_of(ms2)$set_action_function("not a function"),
                "must be a function")
 })
 

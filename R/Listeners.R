@@ -138,7 +138,7 @@ Listeners <- R6::R6Class(
         tryCatch(
           private_of(milestone)$get_condition()$validate(trial),
           error = function(e){
-            stop('Triggering condition of milestone <', milestone$get_name(),
+            stop('Triggering condition of milestone <', private_of(milestone)$get_name(),
                  '> of trial <', private_of(trial)$get_name(), '>: ',
                  e$message, call. = FALSE)
           }
@@ -275,7 +275,7 @@ Listeners <- R6::R6Class(
 
       tryCatch(
         {
-          milestone$trigger_milestone(trial, next_one$time)
+          private_of(milestone)$trigger_milestone(trial, next_one$time)
 
           ## apply milestone updates and cancellations requested by the
           ## action just executed through Trials$update_milestone() and
@@ -298,7 +298,7 @@ Listeners <- R6::R6Class(
                    paste0(names(private$milestones), collapse = ', '),
                    '>. ')
             }
-            if(target$get_trigger_status()){
+            if(private_of(target)$get_trigger_status()){
               stop(if(cancel) 'cancel_milestone' else 'update_milestone',
                    '() called in the action function of ',
                    'milestone <', request$requested_by, '>: milestone <',
@@ -328,11 +328,11 @@ Listeners <- R6::R6Class(
               next
             }
             if(!is.null(request$when)){
-              target$set_trigger_condition(request$when)
+              private_of(target)$set_trigger_condition(request$when)
               private$probed[[request$name]] <- NULL
             }
             if(!is.null(request$action)){
-              target$set_action_function(request$action,
+              private_of(target)$set_action_function(request$action,
                                          request$action_args)
             }
           }
@@ -375,7 +375,7 @@ Listeners <- R6::R6Class(
           }
 
           stop('Error in executing action function of milestone <',
-               milestone$get_name(), where, '>: \n',
+               private_of(milestone)$get_name(), where, '>: \n',
                e$message, '\n\n',
                'Please set a breakpoint in its action function to debug it. \n',
                'The browser() function can be helpful for a step-by-step diagnosis. \n',
@@ -450,17 +450,17 @@ Listeners <- R6::R6Class(
 
       for(milestone in milestone_list){
         stopifnot(inherits(milestone, 'Milestones'))
-        if(milestone$get_name() %in% names(private$milestones)){
-          stop('Listener has milestone <', milestone$get_name(), '> already. ',
+        if(private_of(milestone)$get_name() %in% names(private$milestones)){
+          stop('Listener has milestone <', private_of(milestone)$get_name(), '> already. ',
                'A registered milestone cannot be over-written. ',
                'Use a different name, create a new listener, or update a ',
                'not-yet-triggered milestone within an action function ',
                'through update_milestone(). ')
         }
-        private$milestones[[milestone$get_name()]] <- milestone
+        private$milestones[[private_of(milestone)$get_name()]] <- milestone
 
         if(!private$silent){
-          message('A milestone <', milestone$get_name(), '> is registered. ')
+          message('A milestone <', private_of(milestone)$get_name(), '> is registered. ')
         }
       }
     },
@@ -471,7 +471,7 @@ Listeners <- R6::R6Class(
 
       names <- NULL
       for(milestone in private$milestones){
-        names <- c(names, milestone$get_name())
+        names <- c(names, private_of(milestone)$get_name())
       }
       return(names)
 
@@ -504,7 +504,7 @@ Listeners <- R6::R6Class(
     mute = function(silent){
       private$silent <- silent
       for(milestone in private$get_milestones()){
-        milestone$mute(private$silent)
+        private_of(milestone)$mute(private$silent)
       }
     },
 
@@ -516,7 +516,7 @@ Listeners <- R6::R6Class(
     reset = function(){
       milestones <- private$get_milestones()
       for(milestone in milestones){
-        milestone$reset()
+        private_of(milestone)$reset()
       }
     }
   )
