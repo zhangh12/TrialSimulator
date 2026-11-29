@@ -1472,7 +1472,61 @@ Trials <- R6::R6Class(
     #' return custom data saved by calling \code{Trials$save_custom_data()}
     #' or \code{Trials$bind()} with its name.
     #' @param name character. Name of custom data to be accessed.
-    get_custom_data = function(name){
+    #' @param from character. Name of another trial run together by
+    #' \code{sync()}, to read custom data saved by that trial, e.g., a decision
+    #' made at its interim analysis. \code{NULL} (default) for this trial.
+    #' Custom data of another trial can be read but not altered: R6
+    #' objects and \code{data.table}s, also when nested in lists, are
+    #' returned as copies, as in \code{get_global_data()}; a plain
+    #' environment is not copied, and should not be modified. To read
+    #' what a milestone of another trial saves as soon as it is saved,
+    #' trigger the milestone reading it by \code{at(from, milestone_name)};
+    #' see \code{at()}.
+    get_custom_data = function(name, from = NULL){
+
+      if(!is.null(from)){
+        if(!is.character(from) || length(from) != 1 || is.na(from)){
+          stop('from in get_custom_data() should be a single character, ',
+               'the name of a trial. ')
+        }
+
+        if(identical(from, private$get_name())){
+          return(self$get_custom_data(name))
+        }
+
+        if(is.null(private$peers)){
+          stop('Custom data of trial <', from, '> cannot be accessed: ',
+               'trial <', private$get_name(), '> is run alone. ',
+               'Both trials should be run together, i.e., ',
+               'sync(controller(trial1, listener1), ',
+               'controller(trial2, listener2))$run(). ')
+        }
+
+        if(!(from %in% names(private$peers))){
+          stop('Trial <', from, '> is not run together with it in sync(). ',
+               'Trial(s) in sync(): <',
+               paste0(names(private$peers), collapse = ', '), '>. ')
+        }
+
+        ## R6 objects and data.tables are copied, as in get_global_data(),
+        ## so that the other trial cannot be altered through them
+        value <- tryCatch(
+          private$peers[[from]]$get_custom_data(name),
+          error = function(e){
+            stop('<', name, '> cannot be found in custom data of trial <',
+                 from, '> at time <', self$get_current_time(), '>. ',
+                 'Trial <', from, '> should save it by using ',
+                 'trial$save_custom_data(value, name) in a milestone ',
+                 'triggered before. To trigger a milestone of trial <',
+                 private$get_name(), '> right after a milestone of trial <',
+                 from, '>, use at(\'', from, '\', milestone_name) as ',
+                 'its triggering condition. ', call. = FALSE)
+          }
+        )
+
+        return(copy_reference_object(value))
+      }
+
       if(!(name %in% names(private$custom_data))){
         stop('<', name, '> cannot be found in custom_data. ',
              'Check for bug or typo in data name. ',
@@ -1489,8 +1543,11 @@ Trials <- R6::R6Class(
     #' @description
     #' alias of function \code{get_custom_data} to make it short and cool.
     #' @param name character. Name of custom data to be accessed.
-    get = function(name){
-      self$get_custom_data(name)
+    #' @param from character. Name of another trial run together by
+    #' \code{sync()}, to read custom data saved by that trial. \code{NULL}
+    #' (default) for this trial. See \code{get_custom_data()}.
+    get = function(name, from = NULL){
+      self$get_custom_data(name, from = from)
     },
 
     #' @description

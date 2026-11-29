@@ -949,13 +949,24 @@ with warning, otherwise, throwing an error and stop.}
 return custom data saved by calling \code{Trials$save_custom_data()}
 or \code{Trials$bind()} with its name.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Trials$get_custom_data(name)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Trials$get_custom_data(name, from = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{name}}{character. Name of custom data to be accessed.}
+
+\item{\code{from}}{character. Name of another trial run together by
+\code{sync()}, to read custom data saved by that trial, e.g., a decision
+made at its interim analysis. \code{NULL} (default) for this trial.
+Custom data of another trial can be read but not altered: R6
+objects and \code{data.table}s, also when nested in lists, are
+returned as copies, as in \code{get_global_data()}; a plain
+environment is not copied, and should not be modified. To read
+what a milestone of another trial saves as soon as it is saved,
+trigger the milestone reading it by \code{at(from, milestone_name)};
+see \code{at()}.}
 }
 \if{html}{\out{</div>}}
 }
@@ -966,13 +977,17 @@ or \code{Trials$bind()} with its name.
 \subsection{Method \code{get()}}{
 alias of function \code{get_custom_data} to make it short and cool.
 \subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Trials$get(name)}\if{html}{\out{</div>}}
+\if{html}{\out{<div class="r">}}\preformatted{Trials$get(name, from = NULL)}\if{html}{\out{</div>}}
 }
 
 \subsection{Arguments}{
 \if{html}{\out{<div class="arguments">}}
 \describe{
 \item{\code{name}}{character. Name of custom data to be accessed.}
+
+\item{\code{from}}{character. Name of another trial run together by
+\code{sync()}, to read custom data saved by that trial. \code{NULL}
+(default) for this trial. See \code{get_custom_data()}.}
 }
 \if{html}{\out{</div>}}
 }

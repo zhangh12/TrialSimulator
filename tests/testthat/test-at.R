@@ -324,6 +324,154 @@ test_that('trial data of another trial is not altered by at()', {
 
 })
 
+## ---- reading results of another trial ---------------------------------------
+
+test_that('custom data saved by another trial can be read with from =', {
+
+  seen <- list()
+  pair1 <- list(make_t1(), make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10),
+              action = function(trial) {
+                trial$save_custom_data(nrow(trial$get_locked_data('ia')), 'n_ia')
+                trial$save_custom_data(data.frame(x = 1:2), 'table')
+              }),
+    milestone(name = 'fa', when = calendarTime(time = 30))
+  ))
+  pair2 <- list(make_t2(), make_listener(
+    milestone(name = 'start', when = at('T1', 'ia'),
+              action = function(trial) {
+                trial$save_custom_data('mine', 'own')
+                seen$n_ia <<- trial$get_custom_data('n_ia', from = 'T1')
+                seen$table <<- trial$get('table', from = 'T1')
+                seen$own <<- trial$get_custom_data('own', from = 'T2')
+                trial$save(seen$n_ia, 'n_ia_of_t1')
+              })
+  ))
+  ctl <- run(pair1, pair2, n = 2)
+
+  expect_equal(seen$n_ia, 100)
+  expect_identical(seen$table, data.frame(x = 1:2))
+  expect_identical(seen$own, 'mine')
+  expect_equal(ctl$T2$get_output()$n_ia_of_t1, c(100, 100))
+
+})
+
+test_that('a trial starts only if the interim of another trial is positive', {
+
+  pair1 <- list(make_t1(seed = NULL), make_listener(
+    milestone(name = 'ia', when = eventNumber(endpoint = 'os', n = 60),
+              action = function(trial) {
+                fit <- fitLogrank(Surv(os, os_event) ~ arm, placebo = 'pbo',
+                                  data = trial$get_locked_data('ia'),
+                                  alternative = 'less')
+                trial$save_custom_data(fit$z < -0.5, 'go')
+                trial$save(fit$z < -0.5, 'go')
+              }),
+    milestone(name = 'fa', when = eventNumber(endpoint = 'os', n = 120))
+  ))
+  pair2 <- list(make_t2(seed = NULL), make_listener(
+    milestone(name = 'start', when = at('T1', 'ia'),
+              action = function(trial) {
+                if(trial$get_custom_data('go', from = 'T1')){
+                  start_accrual(trial)
+                }else{
+                  stop_trial(trial)
+                }
+              }),
+    milestone(name = 'lpi', when = enrollment(n = 120),
+              action = function(trial) {
+                trial$save(min(trial$get_locked_data('lpi')$enroll_time), 'first_in')
+              })
+  ))
+  set.seed(8)
+  ctl <- run(pair1, pair2, n = 20)
+
+  out1 <- ctl$T1$get_output()
+  out2 <- ctl$T2$get_output()
+
+  expect_true(any(out1$go) && any(!out1$go))
+  expect_equal(out2[['milestone_time_<start>']], out1[['milestone_time_<ia>']])
+
+  ## go: T2 enrolls 120 patients at 8 per month from the interim of T1
+  expect_equal(out2[['milestone_time_<lpi>']][out1$go],
+               out1[['milestone_time_<ia>']][out1$go] + 15)
+  expect_equal(out2$first_in[out1$go],
+               out1[['milestone_time_<ia>']][out1$go] + 1 / 8)
+  ## no go: T2 never starts
+  expect_true(all(out2[['milestone_time_<lpi>']][!out1$go] == Inf))
+  expect_true(all(is.na(out2$first_in[!out1$go])))
+
+  ## T1 is not affected by T2
+  expect_true(all(is.finite(out1[['milestone_time_<fa>']])))
+
+})
+
+test_that('custom data of another trial cannot be altered through from =', {
+
+  Counter <- R6::R6Class('Counter', public = list(n = 0))
+  seen <- list()
+
+  pair1 <- list(make_t1(), make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10),
+              action = function(trial) {
+                trial$save_custom_data(Counter$new(), 'counter')
+                trial$save_custom_data(list(counter = Counter$new()), 'nested')
+              }),
+    milestone(name = 'fa', when = calendarTime(time = 30),
+              action = function(trial) {
+                seen$own <<- trial$get_custom_data('counter')$n
+                seen$own_nested <<- trial$get_custom_data('nested')$counter$n
+              })
+  ))
+  pair2 <- list(make_t2(), make_listener(
+    milestone(name = 'm', when = at('T1', 'ia'),
+              action = function(trial) {
+                counter <- trial$get_custom_data('counter', from = 'T1')
+                counter$n <- 99
+                nested <- trial$get_custom_data('nested', from = 'T1')
+                nested$counter$n <- 99
+                seen$copy <<- counter$n
+              })
+  ))
+  run(pair1, pair2)
+
+  ## T2 works on its copies; objects saved by T1 are not changed
+  expect_equal(seen$copy, 99)
+  expect_equal(seen$own, 0)
+  expect_equal(seen$own_nested, 0)
+
+})
+
+test_that('misuse of from = is reported', {
+
+  t1_pair <- function() list(make_t1(), make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10),
+              action = function(trial) trial$save_custom_data(1, 'x'))))
+  t2_pair <- function(time, name, from) list(make_t2(), make_listener(
+    milestone(name = 'm', when = calendarTime(time = time),
+              action = function(trial) trial$get_custom_data(name, from = from))))
+
+  ## not saved yet, as the milestone of T2 comes first
+  expect_error(run(t1_pair(), t2_pair(5, 'x', 'T1')),
+               "<x> cannot be found in custom data of trial <T1> at time <5>.*at\\('T1', milestone_name\\)")
+  ## typo in data name
+  expect_error(run(t1_pair(), t2_pair(15, 'y', 'T1')),
+               '<y> cannot be found in custom data of trial <T1>')
+  ## unknown trial
+  expect_error(run(t1_pair(), t2_pair(15, 'x', 'T3')),
+               'Trial <T3> is not run together with it in sync')
+  expect_error(run(t1_pair(), t2_pair(15, 'x', c('T1', 'T2'))),
+               'single character')
+
+  ## a trial run alone
+  ctl <- controller(make_t2(), make_listener(
+    milestone(name = 'm', when = calendarTime(time = 5),
+              action = function(trial) trial$get_custom_data('x', from = 'T1'))))
+  expect_error(ctl$run(n = 1, plot_event = FALSE, silent = TRUE),
+               'trial <T2> is run alone')
+
+})
+
 test_that('at() works on parallel workers', {
 
   skip_if(Sys.getenv("R_COVR") == "true",

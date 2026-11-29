@@ -24,6 +24,15 @@
 #' Like other conditions, it can be combined using \code{&} and \code{|},
 #' and be used in \code{update_milestone()}.
 #'
+#' In the action function of such a milestone, results of the other trial
+#' are read by \code{trial$get_custom_data(name, from = )}, if the other
+#' trial saved them by \code{trial$save_custom_data()}. Give \code{when} as
+#' the name of the milestone of the other trial that saves them, so that
+#' its action function is executed first. With a condition, they may not
+#' be saved yet, which raises an error, or, if they are saved under the
+#' same name at more than one milestone, a value saved at an earlier
+#' milestone may be read without error.
+#'
 #' @param trial character. Name of another trial in \code{sync()}, i.e.,
 #' \code{name} in \code{trial()}.
 #' @param when either of
