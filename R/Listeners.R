@@ -51,9 +51,10 @@ Listeners <- R6::R6Class(
     ##
     ## If no remaining milestone can be reached, the first of them is
     ## returned, so that triggering it raises the error with its own
-    ## diagnostic. The trigger time is returned as \code{NULL} whenever the
+    ## diagnostic. \code{time} is returned as \code{NULL} whenever the
     ## condition should be evaluated again when the milestone is triggered,
-    ## so that its warnings or errors are raised.
+    ## so that its warnings or errors are raised; \code{probed_time} is
+    ## always returned, \code{Inf} if the milestone cannot be reached.
     ## @param trial a \code{Trial} object.
     next_milestone = function(trial){
 
@@ -83,7 +84,150 @@ Listeners <- R6::R6Class(
       probe <- private$probed[[name]]
 
       list(milestone = pending[[name]],
+           probed_time = probe$time,
            time = if(probe$clean) probe$time else NULL)
+    },
+
+    ## @description
+    ## prepare the listener for a replicate of a trial. monitor() is made of
+    ## start_monitoring(), repeated calls of trigger_next(), and
+    ## stop_monitoring(). sync() calls them directly, to trigger milestones
+    ## of several trials in the order of time, one at a time.
+    ## @param trial a \code{Trial} object.
+    start_monitoring = function(trial){
+
+      if(!trial$has_arm()){
+        stop('No arm is found in the trial. ',
+             'Make sure that Trial$add_arms() has been executed before running the trial. ')
+      }
+
+      ## probed trigger times hold a reference to trial data
+      private$forget_probed()
+
+      invisible(NULL)
+    },
+
+    ## @description
+    ## release what the listener holds for the replicate just executed.
+    stop_monitoring = function(){
+      private$forget_probed()
+      invisible(NULL)
+    },
+
+    ## @description
+    ## return the time of the milestone to be triggered next. \code{Inf} if
+    ## no remaining milestone can be reached; \code{NA} if there is nothing
+    ## to trigger, i.e., all milestones have been triggered or the trial is
+    ## stopped.
+    ## @param trial a \code{Trial} object.
+    next_trigger_time = function(trial){
+
+      if(private_of(trial)$is_stopped()){
+        return(NA_real_)
+      }
+
+      next_one <- private$next_milestone(trial)
+      if(is.null(next_one)){
+        return(NA_real_)
+      }
+
+      next_one$probed_time
+    },
+
+    ## @description
+    ## trigger the next milestone.
+    ##
+    ## Milestones are triggered in the order of time, which is determined
+    ## as the trial goes: an action can change when the remaining
+    ## milestones are triggered (arms removed, sample size or accrual rate
+    ## changed, milestones updated, etc.). The trigger time of every
+    ## remaining milestone is probed on the current trial, and the earliest
+    ## one is triggered. Conditions are evaluated on data that are already
+    ## generated, and an action cannot alter anything before the time it is
+    ## executed, so no remaining milestone can turn out to be earlier than
+    ## the one picked. Ties are broken by the order of registration.
+    ## @param trial a \code{Trial} object.
+    ## @return \code{TRUE} if a milestone is triggered, \code{FALSE} if
+    ## there is nothing to trigger.
+    trigger_next = function(trial){
+
+      if(private_of(trial)$is_stopped()){
+        return(FALSE)
+      }
+
+      next_one <- private$next_milestone(trial)
+      if(is.null(next_one)){
+        return(FALSE)
+      }
+      milestone <- next_one$milestone
+
+      tryCatch(
+        {
+          milestone$trigger_milestone(trial, next_one$time)
+
+          ## apply milestone updates requested by the action just executed
+          ## through Trials$update_milestone(). The trial object serves as
+          ## the mailbox between the action function (which can only reach
+          ## the trial) and this listener (which owns the milestones):
+          ## requests are queued during the action and consumed here,
+          ## right after the action returns and before the loop moves on,
+          ## so an update to the very next milestone is already in effect
+          ## when it is evaluated.
+          for(request in trial$pop_milestone_updates()){
+            target <- private$milestones[[request$name]]
+            if(is.null(target)){
+              stop('Milestone <', request$name,
+                   '> is not registered with the trial and thus cannot ',
+                   'be modified in milestone <', request$requested_by,
+                   '>. Registered milestone(s): <',
+                   paste0(names(private$milestones), collapse = ', '),
+                   '>. ')
+            }
+            if(target$get_trigger_status()){
+              stop('update_milestone() called in the action function of ',
+                   'milestone <', request$requested_by, '>: milestone <',
+                   request$name,
+                   '> has already been triggered and cannot be updated. ')
+            }
+            if(!is.null(request$when)){
+              target$set_trigger_condition(request$when)
+              private$probed[[request$name]] <- NULL
+            }
+            if(!is.null(request$action)){
+              target$set_action_function(request$action,
+                                         request$action_args)
+            }
+          }
+
+          ## stop_trial() was called in the action just executed:
+          ## remaining milestones are not triggered, and their time is
+          ## recorded as Inf.
+          if(private_of(trial)$is_stopped()){
+            untriggered <- names(Filter(
+              function(milestone) !milestone$get_trigger_status(),
+              private$milestones))
+            private_of(trial)$save_untriggered_milestones(untriggered)
+
+            if(!private$silent && length(untriggered) > 0){
+              message('Milestone(s) <',
+                      paste0(untriggered, collapse = ', '),
+                      '> are not triggered as the trial is stopped. ')
+            }
+          }
+        },
+        error = function(e){
+          trial$save(e$message, 'error_message', overwrite = TRUE)
+          stop('Error in executing action function of milestone <',
+               milestone$get_name(), '>: \n',
+               e$message, '\n\n',
+               'Please set a breakpoint in its action function to debug it. \n',
+               'The browser() function can be helpful for a step-by-step diagnosis. \n',
+               'To fully replicate the issue in debugging, set seed = <',
+               trial$get_output('seed'), '> in trial(...). ')
+        }
+      )
+
+      TRUE
     },
 
     ## @description
@@ -181,102 +325,12 @@ Listeners <- R6::R6Class(
     #' @param trial a \code{Trial} object.
     monitor = function(trial){
 
-      if(!trial$has_arm()){
-        stop('No arm is found in the trial. ',
-             'Make sure that Trial$add_arms() has been executed before running the trial. ')
-      }
-      ## probed trigger times hold a reference to trial data
-      private$forget_probed()
-      on.exit(private$forget_probed(), add = TRUE)
+      private$start_monitoring(trial)
+      on.exit(private$stop_monitoring(), add = TRUE)
 
-      ## Milestones are triggered in the order of time, which is determined
-      ## as the trial goes: an action can change when the remaining
-      ## milestones are triggered (arms removed, sample size or accrual rate
-      ## changed, milestones updated, etc.). In each round, the trigger time
-      ## of every remaining milestone is probed on the current trial, and
-      ## the earliest one is triggered. Conditions are evaluated on data
-      ## that are already generated, and an action cannot alter anything
-      ## before the time it is executed, so no remaining milestone can turn
-      ## out to be earlier than the one picked. Ties are broken by the
-      ## order of registration.
-      repeat{
+      while(private$trigger_next(trial)){}
 
-        next_one <- private$next_milestone(trial)
-        if(is.null(next_one)){
-          break
-        }
-        milestone <- next_one$milestone
-
-        tryCatch(
-          {
-            milestone$trigger_milestone(trial, next_one$time)
-
-            ## apply milestone updates requested by the action just executed
-            ## through Trials$update_milestone(). The trial object serves as
-            ## the mailbox between the action function (which can only reach
-            ## the trial) and this listener (which owns the milestones):
-            ## requests are queued during the action and consumed here,
-            ## right after the action returns and before the loop moves on,
-            ## so an update to the very next milestone is already in effect
-            ## when it is evaluated.
-            for(request in trial$pop_milestone_updates()){
-              target <- private$milestones[[request$name]]
-              if(is.null(target)){
-                stop('Milestone <', request$name,
-                     '> is not registered with the trial and thus cannot ',
-                     'be modified in milestone <', request$requested_by,
-                     '>. Registered milestone(s): <',
-                     paste0(names(private$milestones), collapse = ', '),
-                     '>. ')
-              }
-              if(target$get_trigger_status()){
-                stop('update_milestone() called in the action function of ',
-                     'milestone <', request$requested_by, '>: milestone <',
-                     request$name,
-                     '> has already been triggered and cannot be updated. ')
-              }
-              if(!is.null(request$when)){
-                target$set_trigger_condition(request$when)
-                private$probed[[request$name]] <- NULL
-              }
-              if(!is.null(request$action)){
-                target$set_action_function(request$action,
-                                           request$action_args)
-              }
-            }
-
-            ## stop_trial() was called in the action just executed:
-            ## remaining milestones are not triggered, and their time is
-            ## recorded as Inf.
-            if(private_of(trial)$is_stopped()){
-              untriggered <- names(Filter(
-                function(milestone) !milestone$get_trigger_status(),
-                private$milestones))
-              private_of(trial)$save_untriggered_milestones(untriggered)
-
-              if(!private$silent && length(untriggered) > 0){
-                message('Milestone(s) <',
-                        paste0(untriggered, collapse = ', '),
-                        '> are not triggered as the trial is stopped. ')
-              }
-            }
-          },
-          error = function(e){
-            trial$save(e$message, 'error_message', overwrite = TRUE)
-            stop('Error in executing action function of milestone <',
-                 milestone$get_name(), '>: \n',
-                 e$message, '\n\n',
-                 'Please set a breakpoint in its action function to debug it. \n',
-                 'The browser() function can be helpful for a step-by-step diagnosis. \n',
-                 'To fully replicate the issue in debugging, set seed = <',
-                 trial$get_output('seed'), '> in trial(...). ')
-          }
-        )
-
-        if(private_of(trial)$is_stopped()){
-          break
-        }
-      }
+      invisible(NULL)
     },
 
     #' @description
