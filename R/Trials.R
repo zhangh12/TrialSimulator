@@ -842,7 +842,7 @@ Trials <- R6::R6Class(
 
       ## stack the crossover triplet onto the trial's regimen
       if(private$has_regimen()){
-        private$regimen$append_triplet(
+        private_of(private$regimen)$append_triplet(
           what, when, how,
           earliest_crossover_calendar_time = Tx, ...)
       }else{
@@ -852,7 +852,7 @@ Trials <- R6::R6Class(
       }
 
       ## apply the newly-appended triplet in place to all current patients
-      new_index <- private$regimen$get_number_treatment_allocator()
+      new_index <- private_of(private$regimen)$get_number_treatment_allocator()
       td <- private$get_trial_data()
       if(!is.null(td) && nrow(td) > 0){
         td <- private$apply_regimens(td, new_index)
@@ -3976,7 +3976,7 @@ Trials <- R6::R6Class(
 
       for(i in indices){
 
-        Tx <- reg$get_earliest_crossover_calendar_time(i)
+        Tx <- private_of(reg)$get_earliest_crossover_calendar_time(i)
 
         ## inject the helper columns and filter to eligible patients: those with
         ## >=1 endpoint still open at the reference time max(Tx, enroll_time).
@@ -4003,8 +4003,8 @@ Trials <- R6::R6Class(
         cand <- cand[open_any, , drop = FALSE]
         if(nrow(cand) == 0) next
 
-        new_treatment <- do.call(reg$get_treatment_allocator(i),
-                                 c(list(cand), reg$get_treatment_allocator_args(i)))
+        new_treatment <- do.call(private_of(reg)$get_treatment_allocator(i),
+                                 c(list(cand), private_of(reg)$get_treatment_allocator_args(i)))
         isValidOutput(new_treatment, c('patient_id', 'new_treatment'), 'what()')
         if(any(duplicated(new_treatment$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -4032,8 +4032,8 @@ Trials <- R6::R6Class(
         if(nrow(new_treatment) == 0) next
 
         pd_for_when <- cand[match(new_treatment$patient_id, cand$patient_id), , drop = FALSE]
-        switch_time <- do.call(reg$get_time_selector(i),
-                               c(list(pd_for_when), reg$get_time_selector_args(i)))
+        switch_time <- do.call(private_of(reg)$get_time_selector(i),
+                               c(list(pd_for_when), private_of(reg)$get_time_selector_args(i)))
         isValidOutput(switch_time, c('patient_id', 'switch_time'), 'when()')
         if(any(duplicated(switch_time$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -4076,8 +4076,8 @@ Trials <- R6::R6Class(
         merged$earliest_crossover_calendar_time        <- Tx
         merged$earliest_crossover_time_from_enrollment <- pmax(Tx - merged$enroll_time, 0)
 
-        updated_data <- do.call(reg$get_data_modifier(i),
-                                c(list(merged), reg$get_data_modifier_args(i)))
+        updated_data <- do.call(private_of(reg)$get_data_modifier(i),
+                                c(list(merged), private_of(reg)$get_data_modifier_args(i)))
         isValidOutput(updated_data, 'patient_id', 'how()')
         if(any(duplicated(updated_data$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -4825,7 +4825,7 @@ Trials <- R6::R6Class(
         ## and any milestone crossover triplets) to the freshly generated batch.
         patient_data <- private$apply_regimens(
           patient_data,
-          seq_len(private$get_regimen()$get_number_treatment_allocator()))
+          seq_len(private_of(private$get_regimen())$get_number_treatment_allocator()))
       }
 
       private$trial_data <- bind_rows(private$get_trial_data(), patient_data)

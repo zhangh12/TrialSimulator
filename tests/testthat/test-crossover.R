@@ -249,7 +249,7 @@ test_that('crossover() does not accumulate triplets across replicates', {
   expect_no_error(controller(tr, lst)$run(n = 3, silent = TRUE, plot_event = FALSE))
 
   # exactly one crossover triplet should remain (the last replicate's), not 3
-  expect_equal(tr$.__enclos_env__$private$get_regimen()$get_number_treatment_allocator(), 1L)
+  expect_equal(private_of(private_of(tr)$get_regimen())$get_number_treatment_allocator(), 1L)
 })
 
 test_that('crossover() also covers patients enrolled after the milestone', {

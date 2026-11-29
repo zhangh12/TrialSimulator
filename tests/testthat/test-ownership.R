@@ -209,9 +209,9 @@ test_that("crossover() leaves the externally supplied regimen unchanged", {
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
   ## the in-run triplet reached only the trial-owned regimen
-  expect_identical(rg$get_number_treatment_allocator(), 1L)
+  expect_identical(private_of(rg)$get_number_treatment_allocator(), 1L)
   expect_identical(
-    tr$.__enclos_env__$private$regimen$get_number_treatment_allocator(), 2L)
+    private_of(private_of(tr)$regimen)$get_number_treatment_allocator(), 2L)
 })
 
 
