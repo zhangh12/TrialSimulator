@@ -39,6 +39,15 @@ Milestones <- R6::R6Class(
     ## was raised, in which case \code{time} can be passed to
     ## \code{trigger_milestone()} as is.
     probe_trigger_time = function(trial){
+
+      ## conditions created by at() can refer to each other in a circle
+      if(private$probing){
+        stop('Triggering condition of milestone <', self$get_name(),
+             '> depends on itself through at(). ')
+      }
+      private$probing <- TRUE
+      on.exit(private$probing <- FALSE, add = TRUE)
+
       clean <- TRUE
       time <- tryCatch(
         withCallingHandlers(
@@ -57,6 +66,26 @@ Milestones <- R6::R6Class(
 
       list(time = time, clean = clean && is.finite(time))
     },
+
+    ## @description
+    ## return the trigger condition in effect.
+    get_condition = function(){
+      private$get_trigger_condition()
+    },
+
+    ## @description
+    ## \code{TRUE} if the milestone waits for a milestone of another trial
+    ## that is not triggered yet, see \code{at()}. It then goes after that
+    ## milestone when both are due at the same time.
+    ## @param trial a \code{Trial} object.
+    is_waiting = function(trial){
+      isTRUE(tryCatch(private$get_trigger_condition()$is_waiting(trial),
+                      error = function(e) FALSE))
+    },
+
+    ## TRUE while probe_trigger_time() is running
+    probing = FALSE,
+
     name = NULL,
     type = NULL,
     trigger_condition = NULL,

@@ -32,8 +32,8 @@ Syncs <- R6::R6Class(
     ## run a replicate of all trials. All trials share the same calendar
     ## time. Milestones of all trials are triggered in the order of time,
     ## one at a time: the trial with the earliest next milestone moves
-    ## first. Ties are broken by the order of controllers in sync(). Within
-    ## a trial, see Listeners$trigger_next().
+    ## first. Ties are broken as described in the loop below. Within a
+    ## trial, see Listeners$trigger_next().
     run_ = function(plot_event, silent, tidy){
 
       for(i in seq_along(private$trials)){
@@ -51,6 +51,7 @@ Syncs <- R6::R6Class(
       for(trial in private$trials){
         trial_private <- private_of(trial)
         trial_private$peers <- private$trials
+        trial_private$peer_listeners <- private$listeners
       }
       for(i in seq_along(private$trials)){
         private_of(private$listeners[[i]])$start_monitoring(private$trials[[i]])
@@ -63,6 +64,7 @@ Syncs <- R6::R6Class(
           for(trial in private$trials){
             trial_private <- private_of(trial)
             trial_private$peers <- NULL
+            trial_private$peer_listeners <- NULL
           }
         },
         add = TRUE
@@ -70,26 +72,28 @@ Syncs <- R6::R6Class(
 
       repeat{
 
-        ## NA: nothing left to trigger in that trial
-        times <- vapply(
+        next_ones <- lapply(
           seq_along(private$trials),
           function(i){
             private_of(private$listeners[[i]])$next_trigger_time(
               private$trials[[i]])
-          },
-          numeric(1)
+          }
         )
+        ## NA: nothing left to trigger in that trial
+        times <- vapply(next_ones, function(x) x$time, numeric(1))
+        waiting <- vapply(next_ones, function(x) x$waiting, logical(1))
 
         if(all(is.na(times))){
           break
         }
 
-        ## The earliest milestone is triggered; among trials due at the same
-        ## time, the one given first to sync(). which.min() ignores NA and
-        ## returns the first minimum. If no milestone can be reached (Inf),
-        ## triggering the picked one raises the error with its own
-        ## diagnostic.
-        i <- which.min(times)
+        ## The earliest milestone is triggered. Among trials due at the
+        ## same time, a milestone that waits for a milestone of another
+        ## trial (see at()) goes after it; then the order of controllers in
+        ## sync() decides. order() puts NA last. If no milestone can be
+        ## reached (Inf), triggering the picked one raises the error with
+        ## its own diagnostic.
+        i <- order(times, waiting)[1]
         private_of(private$listeners[[i]])$trigger_next(private$trials[[i]])
       }
 

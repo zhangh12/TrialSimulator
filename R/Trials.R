@@ -3667,11 +3667,37 @@ Trials <- R6::R6Class(
     ## \code{identical()}, to know whether trigger times that are already
     ## computed remain valid. The comparison is by reference when trial data
     ## are not altered, thus cheap.
-    get_condition_state = function(){
-      list(
+    ##
+    ## When trials are run by sync(), a condition can be evaluated on
+    ## another trial, see at(). The state is then made of all trials, the
+    ## triggering conditions of all their milestones, and which trials are
+    ## stopped.
+    ## @param with_peers logical. \code{FALSE} to return the part of this
+    ## trial only.
+    get_condition_state = function(with_peers = TRUE){
+
+      state <- list(
         trial_data = private$get_trial_data(),
         arms = self$get_arms_name(),
         arms_ever_added = names(private$arm_time)
+      )
+
+      if(!with_peers || is.null(private$peers)){
+        return(state)
+      }
+
+      list(
+        trials = lapply(private$peers,
+                        function(peer){
+                          private_of(peer)$get_condition_state(FALSE)
+                        }),
+        conditions = lapply(private$peer_listeners,
+                            function(listener){
+                              private_of(listener)$get_conditions()
+                            }),
+        stopped = vapply(private$peers,
+                         function(peer) private_of(peer)$is_stopped(),
+                         logical(1))
       )
     },
 
@@ -3748,6 +3774,9 @@ Trials <- R6::R6Class(
     ## trial holding references to other trials cannot be deep-cloned or
     ## serialized on its own.
     peers = NULL,
+
+    ## listeners of peers, in a list named as peers
+    peer_listeners = NULL,
     arm_time = list(), # time when arms are added to or removed from the trial
 
     regimen = NULL,

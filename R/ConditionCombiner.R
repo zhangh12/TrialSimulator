@@ -41,6 +41,19 @@ ConditionCombiner <- R6::R6Class(
       return(time)
     },
 
+    is_waiting = function(trial){
+      any(vapply(self$conditions,
+                 function(condition) condition$is_waiting(trial),
+                 logical(1)))
+    },
+
+    validate = function(trial){
+      for(condition in self$conditions){
+        condition$validate(trial)
+      }
+      invisible(NULL)
+    },
+
     print = function(){
       cat('Combined Condition (', self$operation, '):\n', sep = '')
       for (i in seq_along(self$conditions)) {

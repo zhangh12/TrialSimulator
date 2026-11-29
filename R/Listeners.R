@@ -79,12 +79,24 @@ Listeners <- R6::R6Class(
       times <- vapply(private$probed[names(pending)],
                       function(probe) probe$time, numeric(1))
 
-      ## which.min() returns the first minimum, i.e., in registration order
-      name <- names(pending)[which.min(times)]
+      ## Among milestones due at the earliest time, one that waits for a
+      ## milestone of another trial (see at()) goes after the others; then
+      ## the order of registration decides.
+      earliest <- names(pending)[times == min(times)]
+      waiting <- FALSE
+      if(length(earliest) > 1 || !is.null(private_of(trial)$peers)){
+        waiting <- vapply(pending[earliest],
+                          function(milestone){
+                            private_of(milestone)$is_waiting(trial)
+                          },
+                          logical(1))
+      }
+      name <- earliest[order(waiting)][1]
       probe <- private$probed[[name]]
 
       list(milestone = pending[[name]],
            probed_time = probe$time,
+           waiting = waiting[order(waiting)][1],
            time = if(probe$clean) probe$time else NULL)
     },
 
@@ -101,6 +113,17 @@ Listeners <- R6::R6Class(
              'Make sure that Trial$add_arms() has been executed before running the trial. ')
       }
 
+      for(milestone in private$milestones){
+        tryCatch(
+          private_of(milestone)$get_condition()$validate(trial),
+          error = function(e){
+            stop('Triggering condition of milestone <', milestone$get_name(),
+                 '> of trial <', private_of(trial)$get_name(), '>: ',
+                 e$message, call. = FALSE)
+          }
+        )
+      }
+
       ## probed trigger times hold a reference to trial data
       private$forget_probed()
 
@@ -115,23 +138,58 @@ Listeners <- R6::R6Class(
     },
 
     ## @description
-    ## return the time of the milestone to be triggered next. \code{Inf} if
-    ## no remaining milestone can be reached; \code{NA} if there is nothing
+    ## return the time of the milestone to be triggered next, in a list of
+    ## \code{time} and \code{waiting}. \code{time} is \code{Inf} if no
+    ## remaining milestone can be reached; \code{NA} if there is nothing
     ## to trigger, i.e., all milestones have been triggered or the trial is
-    ## stopped.
+    ## stopped. \code{waiting} is \code{TRUE} if that milestone waits for
+    ## a milestone of another trial that is not triggered yet, see
+    ## \code{at()}.
     ## @param trial a \code{Trial} object.
     next_trigger_time = function(trial){
 
       if(private_of(trial)$is_stopped()){
-        return(NA_real_)
+        return(list(time = NA_real_, waiting = FALSE))
       }
 
       next_one <- private$next_milestone(trial)
       if(is.null(next_one)){
-        return(NA_real_)
+        return(list(time = NA_real_, waiting = FALSE))
       }
 
-      next_one$probed_time
+      list(time = next_one$probed_time, waiting = next_one$waiting)
+    },
+
+    ## @description
+    ## return the time of a milestone: the time it was triggered, or the
+    ## time its condition would be met given the current state of the
+    ## trial. It serves conditions created by \code{at()} in other trials.
+    ## @param name character. Name of a milestone.
+    ## @param trial a \code{Trial} object, the trial this listener monitors.
+    ## @return a list of \code{time} and \code{triggered}.
+    probe_milestone = function(name, trial){
+
+      milestone <- private$milestones[[name]]
+      if(is.null(milestone)){
+        stop('Milestone <', name, '> is not registered with trial <',
+             private_of(trial)$get_name(), '>. Registered milestone(s): <',
+             paste0(names(private$milestones), collapse = ', '), '>. ')
+      }
+
+      if(name %in% names(trial$get_milestone_time())){
+        return(list(time = unname(trial$get_milestone_time(name)),
+                    triggered = TRUE))
+      }
+
+      list(time = private_of(milestone)$probe_trigger_time(trial)$time,
+           triggered = FALSE)
+    },
+
+    ## @description
+    ## return triggering conditions in effect of all milestones.
+    get_conditions = function(){
+      lapply(private$milestones,
+             function(milestone) private_of(milestone)$get_condition())
     },
 
     ## @description
