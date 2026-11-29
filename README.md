@@ -86,6 +86,8 @@ To efficiently utilize `TrialSimulator` for clinical trial simulations, we recom
   - [Crossover trial with wash-out periods](https://zhangh12.github.io/TrialSimulator/articles/crossoverWashout.html)
   - [Dynamic treatment switching](https://zhangh12.github.io/TrialSimulator/articles/dynamicTreatmentSwitching.html)
   - [Crossover at milestone](https://zhangh12.github.io/TrialSimulator/articles/crossoverAtMilestone.html)
+- Examples: more than one trial
+  - [Trials that depend on each other or compete for patients](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html)
 - Built-in methods supported in `TrialSimulator`
   - [Wrapper functions of common statistical methods for estimating treatment effect](https://zhangh12.github.io/TrialSimulator/articles/wrappers.html)
   - [Group sequential test] See `?GroupSequentialTest`. 
