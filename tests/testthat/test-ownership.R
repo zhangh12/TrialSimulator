@@ -52,7 +52,7 @@ test_that("add_arms captures independent copies of external arms", {
                          priv_b$arms[["trt"]]$get_endpoints()[[1]]))
 
   ## mutating the external arm after registration does not reach the trial
-  ext_trt$update_endpoint_generator(c("biomarker", "pfs"), own_rng, prev = 1)
+  private_of(ext_trt)$update_endpoint_generator(c("biomarker", "pfs"), own_rng, prev = 1)
   expect_lt(arm_prev(priv_a$arms[["trt"]]), .7)
 
   ## an in-trial update_generator() does not reach the external arm or the

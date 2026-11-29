@@ -328,7 +328,7 @@ test_that("update_generator does not leak across replicates", {
   a <- make_biomarker_arm("a")
   b <- a$clone(deep = TRUE)
   expect_false(identical(a$get_endpoints()[[1]], b$get_endpoints()[[1]]))
-  a$update_endpoint_generator(c("biomarker", "pfs"), rng, prev = 1)
+  private_of(a)$update_endpoint_generator(c("biomarker", "pfs"), rng, prev = 1)
   set.seed(1)
   expect_lt(mean(b$get_endpoints()[[1]]$get_generator()(500)$biomarker), .7)
 

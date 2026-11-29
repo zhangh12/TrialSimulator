@@ -562,11 +562,11 @@ Trials <- R6::R6Class(
 
       stopifnot(is.character(endpoint_name))
 
-      unknown_endpoints <- setdiff(endpoint_name, selected_arm$get_endpoints_name())
+      unknown_endpoints <- setdiff(endpoint_name, private_of(selected_arm)$get_endpoints_name())
 
       if(length(unknown_endpoints) > 0){
         stop('Endpoint(s) <', paste0(unknown_endpoints, collapse = ', '),
-             '> are not in the arm <', selected_arm$get_name(), '>. ')
+             '> are not in the arm <', private_of(selected_arm)$get_name(), '>. ')
       }
 
       ## radix sort mirrors the canonical uid built in Endpoints$initialize(),
@@ -586,7 +586,7 @@ Trials <- R6::R6Class(
         covering <- Filter(function(x) all(endpoint_name %in% x), registrations)
         if(length(covering) == 1){
           stop('Endpoint(s) <', paste0(endpoint_name, collapse = ', '),
-               '> are registered to the arm <', selected_arm$get_name(),
+               '> are registered to the arm <', private_of(selected_arm)$get_name(),
                '> together with <',
                paste0(setdiff(covering[[1]], endpoint_name), collapse = ', '),
                '> through a single call of endpoint(), thus sharing a ',
@@ -596,7 +596,7 @@ Trials <- R6::R6Class(
         }else{
           involved <- Filter(function(x) any(endpoint_name %in% x), registrations)
           stop('Endpoint(s) <', paste0(endpoint_name, collapse = ', '),
-               '> are not registered to the arm <', selected_arm$get_name(),
+               '> are not registered to the arm <', private_of(selected_arm)$get_name(),
                '> through a single call of endpoint(), thus not sharing a ',
                'generator. Please update their generators one at a time, ',
                'calling update_generator() with endpoint_name = ',
@@ -607,7 +607,8 @@ Trials <- R6::R6Class(
 
       stopifnot(is.function(generator))
 
-      private$arms[[arm_name]]$update_endpoint_generator(endpoint_name, generator, ...)
+      private_of(private$arms[[arm_name]])$update_endpoint_generator(
+        endpoint_name, generator, ...)
 
       if(!private$silent){
         message('Generator of endpoints <',
@@ -692,13 +693,13 @@ Trials <- R6::R6Class(
       for(arm in arm_list){
         stopifnot(inherits(arm, 'Arms'))
 
-        if(!arm$has_endpoint()){
-          stop('No endpoint in the arm <', arm$get_name(), '>. ',
+        if(!private_of(arm)$has_endpoint()){
+          stop('No endpoint in the arm <', private_of(arm)$get_name(), '>. ',
                'Make sure that Arm$add_endpoints() has been executed before adding this arm into the trial. ')
         }
 
-        if(arm$get_name() %in% c(self$get_arms_name(), arm_names)){
-          stop('Arm <', arm$get_name(), '> already exists in the trial. ',
+        if(private_of(arm)$get_name() %in% c(self$get_arms_name(), arm_names)){
+          stop('Arm <', private_of(arm)$get_name(), '> already exists in the trial. ',
                'Do you want to update it instead? \n',
                'If so you need to revise your code, ',
                'currently updating an arm is not yet supported. ')
@@ -708,26 +709,26 @@ Trials <- R6::R6Class(
         ## arm_time; re-adding the same name would corrupt that history, so
         ## reject it here, before any state is touched, to keep this
         ## function transactional. Use a different name for the new arm.
-        if(!is.null(private$arm_time[[arm$get_name()]][['time_added']])){
-          stop('Arm <', arm$get_name(), '> was added to the trial at time <',
-               private$arm_time[[arm$get_name()]][['time_added']],
+        if(!is.null(private$arm_time[[private_of(arm)$get_name()]][['time_added']])){
+          stop('Arm <', private_of(arm)$get_name(), '> was added to the trial at time <',
+               private$arm_time[[private_of(arm)$get_name()]][['time_added']],
                '> and has been removed since then. ',
                'Re-adding an arm of the same name is not supported; ',
                'give the new arm a different name. ')
         }
 
-        arm_names <- c(arm_names, arm$get_name())
+        arm_names <- c(arm_names, private_of(arm)$get_name())
       }
 
       endpoint_names <- NULL
       for(arm in c(private$get_arms(), arm_list)){
         if(is.null(endpoint_names)){
-          endpoint_names <- arm$get_endpoints_name()
+          endpoint_names <- private_of(arm)$get_endpoints_name()
         }else{
-          if(!setequal(endpoint_names, arm$get_endpoints_name())){
-            stop('Arm <', arm$get_name(), '> ',
+          if(!setequal(endpoint_names, private_of(arm)$get_endpoints_name())){
+            stop('Arm <', private_of(arm)$get_name(), '> ',
                  'has endpoint(s) that are different from other arm(s): \n',
-                 '<', paste0(arm$get_endpoints_name(), collapse = ', '),
+                 '<', paste0(private_of(arm)$get_endpoints_name(), collapse = ', '),
                  '> v.s. <',
                  paste0(endpoint_names, collapse = ', '), '>. \n',
                  'You may have typo when naming the endpoints in function endpoint(). ')
@@ -755,8 +756,8 @@ Trials <- R6::R6Class(
       }
 
       for(arm in owned){
-        private$arms[[arm$get_name()]] <- arm
-        private$set_arm_added_time(arm = arm$get_name(),
+        private$arms[[private_of(arm)$get_name()]] <- arm
+        private$set_arm_added_time(arm = private_of(arm)$get_name(),
                                 time = latest_milestone_time)
       }
 
@@ -1668,7 +1669,7 @@ Trials <- R6::R6Class(
     #' @description
     #' return arms' name of trial
     get_arms_name = function(){
-      lapply(private$arms, function(arm){arm$get_name()}) %>% unlist() %>% unname()
+      lapply(private$arms, function(arm){private_of(arm)$get_name()}) %>% unlist() %>% unname()
     },
 
     #' @description
