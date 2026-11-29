@@ -75,6 +75,12 @@ test_that('an empty snapshot is not warned about, a snapshot without event is', 
   expect_no_warning(run_early(12.5))
   ## locked right when the first patient is enrolled: nothing is observed
   expect_warning(run_early(20 + 1 / 6), 'No TTE event or non-TTE readout')
+  ## patients are followed for less than a month: no event (rate is tiny)
+  ## and no readout (2 months) yet. It used not to be warned about, as
+  ## follow-up time was counted instead of events.
+  expect_warning(run_early(21), 'No TTE event or non-TTE readout')
+  ## readouts are available
+  expect_no_warning(run_early(25))
 
 })
 

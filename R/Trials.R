@@ -2912,8 +2912,8 @@ Trials <- R6::R6Class(
       }
 
       n_events_or_readouts <- NULL
-      for(tte_col in tte_cols){
-        n_events_or_readouts <- c(n_events_or_readouts, sum(locked_data[[tte_col]] != 0))
+      for(event_col in event_cols){
+        n_events_or_readouts <- c(n_events_or_readouts, sum(locked_data[[event_col]] != 0))
       }
 
       for(ep_col in ep_cols){

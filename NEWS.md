@@ -4,6 +4,10 @@
 
 - `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
 
+## Bug fixes
+
+- The warning about a data snapshot without any event or readout is now raised whenever it applies. It used to be raised only if no enrolled patient had been followed.
+
 # TrialSimulator 1.40.0
 
 ## Updates
