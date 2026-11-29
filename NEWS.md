@@ -9,6 +9,7 @@
 - New vignette [Simulating More Than One Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
 - Column `triggered` of `summarizeMilestoneTime()` is renamed `triggered (%)`, and is now the percentage of replicates in which a milestone is triggered.
 - `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
+- Methods of classes `Trials`, `Listeners`, `Milestones`, `Arms`, `Endpoints` and `Regimens` documented as internal machinery are no longer public, e.g., `Trials$event_plot()` and `Trials$reset()`; methods for users are unchanged.
 
 ## Bug fixes
 
