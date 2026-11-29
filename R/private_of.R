@@ -8,7 +8,10 @@
 ##
 ## .__enclos_env__ is the environment that methods of a portable R6 object
 ## are enclosed in. R6 itself relies on it, e.g., in clone().
+##
+## The argument is not checked: the function is called in the inner loop of
+## a simulation, where checking it made a simulation of two trials run by
+## sync() about 5% slower.
 private_of <- function(object){
-  stopifnot(inherits(object, 'R6'))
   object$.__enclos_env__$private
 }
