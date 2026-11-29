@@ -38,7 +38,7 @@ with_cpp <- function(value, code) {
 ## suppressed so that only warnings reach the caller.
 run_after_removal <- function(when, seed = 11, silent = TRUE) {
   tr <- make_trial(seed = seed)
-  tr$mute(silent)
+  private_of(tr)$mute(silent)
   add_arms(tr, sample_ratio = c(1, 1, 1),
            make_arm("pbo", 9), make_arm("trt1", 9), make_arm("trt2", 12))
   drop <- milestone(name = "drop", when = calendarTime(time = 8),

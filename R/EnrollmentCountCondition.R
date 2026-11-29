@@ -29,7 +29,7 @@ EnrollmentCountCondition <- R6::R6Class(
 
     get_trigger_time = function(trial){
 
-      milestone_time <- trial$get_data_lock_time_by_enrollment(
+      milestone_time <- private_of(trial)$get_data_lock_time_by_enrollment(
         arms = self$arms,
         target_n_patients = self$n,
         self$min_treatment_duration,

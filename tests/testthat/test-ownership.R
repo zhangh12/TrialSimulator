@@ -118,7 +118,7 @@ test_that("reset installs fresh clones distinct from the snapshot", {
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
   priv <- tr$.__enclos_env__$private
-  tr$reset()
+  private_of(tr)$reset()
   for (arm_ in c("pbo", "trt")) {
     expect_false(identical(priv$arms[[arm_]], priv$.snapshot$arms[[arm_]]))
     expect_false(identical(priv$arms[[arm_]]$get_endpoints()[[1]],

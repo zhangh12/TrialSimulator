@@ -37,15 +37,15 @@ Syncs <- R6::R6Class(
     run_ = function(plot_event, silent, tidy){
 
       for(i in seq_along(private$trials)){
-        private$trials[[i]]$mute(silent)
+        private_of(private$trials[[i]])$mute(silent)
         private_of(private$listeners[[i]])$mute(silent)
-        ## re-applied at every replicate: trial$reset() restores the
+        ## re-applied at every replicate: private_of(trial)$reset() restores the
         ## snapshot value of the underlying field between replicates.
-        private$trials[[i]]$tidy_output(tidy)
+        private_of(private$trials[[i]])$tidy_output(tidy)
       }
 
       ## Trials know each other during a replicate. This is set here
-      ## rather than once in initialize() because trial$reset() restores
+      ## rather than once in initialize() because private_of(trial)$reset() restores
       ## the trial to its snapshot, and because a trial holding references
       ## to other trials cannot be deep-cloned or serialized on its own.
       for(trial in private$trials){
@@ -113,7 +113,7 @@ Syncs <- R6::R6Class(
 
       if(plot_event){
         for(trial in private$trials){
-          trial$event_plot()
+          private_of(trial)$event_plot()
         }
       }
 
@@ -197,7 +197,7 @@ Syncs <- R6::R6Class(
     ## seeds drawn one trial after another, for the next replicate.
     reset_trials_ = function(){
       for(i in seq_along(private$trials)){
-        private$trials[[i]]$reset()
+        private_of(private$trials[[i]])$reset()
         private_of(private$listeners[[i]])$reset()
       }
     },
@@ -433,7 +433,7 @@ Syncs <- R6::R6Class(
       ## already; resetting it would warn that there is nothing to reset
       for(name in names(private$controllers)){
         if(private_of(private$controllers[[name]])$has_run ||
-           private$trials[[name]]$has_been_run()){
+           private_of(private$trials[[name]])$has_been_run()){
           private$controllers[[name]]$reset()
         }
       }
@@ -455,7 +455,7 @@ Syncs <- R6::R6Class(
 
       for(name in names(private$controllers)){
         ctrl <- private_of(private$controllers[[name]])
-        if(ctrl$has_run || private$trials[[name]]$has_been_run()){
+        if(ctrl$has_run || private_of(private$trials[[name]])$has_been_run()){
           stop('Trial <', name, '> has already been run and is no longer ',
                'in its as-designed state. Call reset() of the object ',
                'returned by sync() before running a new simulation. ')
@@ -476,7 +476,7 @@ Syncs <- R6::R6Class(
       for(i in seq_along(private$trials)){
         ## see Controllers$run()
         private_of(private$listeners[[i]])$reset()
-        private$trials[[i]]$make_arms_snapshot()
+        private_of(private$trials[[i]])$make_arms_snapshot()
         ctrl_private <- private_of(private$controllers[[i]])
         ctrl_private$output <- NULL
       }

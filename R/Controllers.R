@@ -53,7 +53,7 @@ Controllers <- R6::R6Class(
     ## @description
     ## mute all messages (not including warnings).
     mute = function(){
-      private$get_trial()$mute(private$silent)
+      private_of(private$get_trial())$mute(private$silent)
       private_of(private$get_listener())$mute(private$silent)
     },
 
@@ -61,13 +61,13 @@ Controllers <- R6::R6Class(
 
       private$silent <- silent
       private$mute()
-      ## re-applied at every replicate, like mute(): trial$reset() restores
+      ## re-applied at every replicate, like mute(): private_of(trial)$reset() restores
       ## the snapshot value of the underlying field between replicates.
-      private$get_trial()$tidy_output(private$tidy)
+      private_of(private$get_trial())$tidy_output(private$tidy)
 
       private_of(private$get_listener())$monitor(private$get_trial())
       if(plot_event){
-        private$get_trial()$event_plot()
+        private_of(private$get_trial())$event_plot()
       }
 
     },
@@ -230,7 +230,7 @@ Controllers <- R6::R6Class(
     #' and the milestones are restored to their as-designed version.
     #'
     reset = function(){
-      private$get_trial()$reset()
+      private_of(private$get_trial())$reset()
       private_of(private$get_listener())$reset()
       private$has_run <- FALSE
     },
@@ -332,7 +332,7 @@ Controllers <- R6::R6Class(
       ## its last replicate; without this guard it fails later at the first
       ## milestone with a misleading message (or worse, snapshots the
       ## mutated arms).
-      if(private$get_trial()$has_been_run()){
+      if(private_of(private$get_trial())$has_been_run()){
         stop('The trial registered to this controller has already been ',
              'run and is no longer in its as-designed state. ',
              'Call reset() on a controller of this trial before running ',
@@ -354,7 +354,7 @@ Controllers <- R6::R6Class(
       ## silently suppress milestones. A no-op for a fresh listener.
       private_of(private$get_listener())$reset()
 
-      private$get_trial()$make_arms_snapshot()
+      private_of(private$get_trial())$make_arms_snapshot()
       private$output <- NULL
 
       if(plot_event){
@@ -402,12 +402,12 @@ run_controller_on_worker <- function(trial_raw, listener_raw, reps, silent,
   ## 1.
   RNGkind('default')
   for(j in seq_len(reps)){
-    trial$reset()
+    private_of(trial)$reset()
     private_of(listener)$reset()
 
-    trial$mute(silent)
+    private_of(trial)$mute(silent)
     private_of(listener)$mute(silent)
-    trial$tidy_output(tidy)
+    private_of(trial)$tidy_output(tidy)
 
     run_ok <- tryCatch(
       {

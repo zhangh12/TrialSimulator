@@ -28,7 +28,7 @@ EventCountCondition <- R6::R6Class(
 
     get_trigger_time = function(trial){
 
-      milestone_time <- trial$get_data_lock_time_by_event_number(
+      milestone_time <- private_of(trial)$get_data_lock_time_by_event_number(
         endpoints = self$endpoint,
         arms = self$arms,
         target_n_events = self$n,

@@ -134,7 +134,7 @@ Milestones <- R6::R6Class(
       }
 
       ## always lock data after an milestone and before taking actions
-      trial$lock_data(data_lock_time, private$get_name())
+      private_of(trial)$lock_data(data_lock_time, private$get_name())
 
       private$execute_action(trial)
       private$triggered <- TRUE

@@ -158,7 +158,7 @@ Listeners <- R6::R6Class(
     ## @param trial a \code{Trial} object.
     start_monitoring = function(trial){
 
-      if(!trial$has_arm()){
+      if(!private_of(trial)$has_arm()){
         stop('No arm is found in trial <', private_of(trial)$get_name(), '>. ',
              'Make sure that Trial$add_arms() has been executed before running the trial. ')
       }
@@ -315,7 +315,7 @@ Listeners <- R6::R6Class(
           ## right after the action returns and before the loop moves on,
           ## so an update to the very next milestone is already in effect
           ## when it is evaluated.
-          for(request in trial$pop_milestone_updates()){
+          for(request in private_of(trial)$pop_milestone_updates()){
             cancel <- isTRUE(request$cancel)
             target <- private$milestones[[request$name]]
             if(is.null(target)){

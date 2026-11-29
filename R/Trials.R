@@ -6,8 +6,7 @@
 #' this package. Thus, we have to export the whole R6 class which exposures all
 #' public methods. However, only the public methods in the sections below are
 #' useful to end users, and users are encouraged to restrict themselves to
-#' them. The remaining public methods are internal machinery of the package
-#' and should not be called directly (see the last section).
+#' them.
 #'
 #' \strong{Adaptation methods.} The following methods adapt an ongoing trial
 #' and should be called within action functions of milestones. Each of them
@@ -122,20 +121,6 @@
 #' the adaptation methods above, it belongs to the setup stage of a trial
 #' and must not be called within action functions.
 #' }
-#'
-#' \strong{Internal machinery.} The remaining public methods
-#' (\code{$lock_data()}, \code{$get_data_lock_time_by_calendar_time()},
-#' \code{$get_data_lock_time_by_event_number()},
-#' \code{$get_data_lock_time_by_enrollment()}, \code{$has_arm()},
-#' \code{$event_plot()}, \code{$mute()}, \code{$tidy_output()}, \code{$reset()},
-#' \code{$make_arms_snapshot()}, \code{$has_been_run()} and
-#' \code{$pop_milestone_updates()}) are
-#' public only because they are invoked on
-#' a trial object by other components of the package (milestones, listeners,
-#' controllers and triggering conditions), which R6 cannot grant through
-#' private members. Users should not call them directly. Note that
-#' \code{$save()} and \code{$get_output()} are invoked by those components
-#' too, but they are part of the user-facing API above at the same time.
 #'
 #' @docType class
 #'
@@ -679,7 +664,7 @@ Trials <- R6::R6Class(
       ## This line ensures that enforce = TRUE is no longer needed by end users.
       ## However, specifying enforce = TRUE when calling $add_arms() is still valid,
       ## it is simply unnecessary.
-      if(self$has_arm()){
+      if(private$has_arm()){
         enforce = TRUE
       }
 
@@ -2921,7 +2906,7 @@ Trials <- R6::R6Class(
     #' function is shared by design of R closures and is not isolated.
     #' @param regimen an object created by \code{regimen()}.
     add_regimen = function(regimen){
-      if(self$has_arm()){
+      if(private$has_arm()){
         stop('Member function trial$add_regimen() must be called before trial$add_arms(). ',
              'A good practice is to call trial$add_regimen() immediately after trial() is executed. ')
       }
@@ -2940,18 +2925,41 @@ Trials <- R6::R6Class(
     ## ---- internal machinery (called by other components; not for users) -----
 
     #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' lock data at specific calendar time.
-    #' For time-to-event endpoints, their event indicator \code{*_event} should be
-    #' updated accordingly. Locked data should be stored separately.
-    #' DO NOT OVERWRITE/UPDATE private$trial_data! which can lose actual
-    #' time-to-event information. For example, a patient may be censored at
-    #' the first data lock. However, he may have event being observed in a
-    #' later data lock.
-    #' @param at_calendar_time time point to lock trial data
-    #' @param milestone_name assign milestone name as the name of locked data for
-    #' future reference.
+    #' print a trial
+    print = function(){
+      white_text_blue_bg <- "" ## "\033[37;44m"
+      reset <- "" ## "\033[0m"  # Reset to default color
+      logo <- '\u2695\u2695' ## stringi::stri_escape_unicode('⚕')
+
+      cat(white_text_blue_bg, logo, '        Trial Name: ', private$get_name(), reset, '\n')
+      cat(white_text_blue_bg, logo, '       Description: ', private$get_description(), reset, '\n')
+      cat(white_text_blue_bg, logo, '    Number of Arms: ', private$get_number_arms(), reset, '\n')
+      cat(white_text_blue_bg, logo, '   Registered Arms: ',
+          paste0(self$get_arms_name(), collapse = ', '), reset, '\n')
+      cat(white_text_blue_bg, logo, '      Sample Ratio: ',
+          paste0(self$get_sample_ratio(), collapse = ', '), reset, '\n')
+      cat(white_text_blue_bg, logo, 'Number of Patients: ', private$get_number_patients(), reset, '\n')
+      cat(white_text_blue_bg, logo, '           Regimen: ', ifelse(is.null(private$get_regimen()), 'not set', 'set'), reset, '\n')
+      cat(white_text_blue_bg, logo, '       Random Seed: ', private$get_seed(), reset, '\n')
+
+      invisible(self)
+
+    }
+
+  ),
+
+  private = list(
+    ## @description
+    ## lock data at specific calendar time.
+    ## For time-to-event endpoints, their event indicator \code{*_event} should be
+    ## updated accordingly. Locked data should be stored separately.
+    ## DO NOT OVERWRITE/UPDATE private$trial_data! which can lose actual
+    ## time-to-event information. For example, a patient may be censored at
+    ## the first data lock. However, he may have event being observed in a
+    ## later data lock.
+    ## @param at_calendar_time time point to lock trial data
+    ## @param milestone_name assign milestone name as the name of locked data for
+    ## future reference.
     lock_data = function(at_calendar_time, milestone_name){
 
       if(is.infinite(at_calendar_time)){
@@ -3146,14 +3154,12 @@ Trials <- R6::R6Class(
       NULL
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given the calendar time to lock the data, return it with event counts of
-    #' each of the endpoints.
-    #' @param calendar_time numeric. Calendar time to lock the data
-    #' @return data lock time
-    #'
+    ## @description
+    ## given the calendar time to lock the data, return it with event counts of
+    ## each of the endpoints.
+    ## @param calendar_time numeric. Calendar time to lock the data
+    ## @return data lock time
+    ##
     get_data_lock_time_by_calendar_time = function(calendar_time){
 
       stopifnot(is.numeric(calendar_time) && length(calendar_time) && calendar_time >= 0)
@@ -3163,28 +3169,26 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given a set of endpoints and target number of events, determine the data
-    #' lock time for a milestone (futility, interim, final, etc.). This function does
-    #' not change trial object (e.g. rolling back not yet randomized patients after
-    #' the found data lock time).
-    #' @param endpoints character vector. Data lock time is determined by a set
-    #' of endpoints.
-    #' @param target_n_events target number of events for each of the
-    #' \code{endpoints}.
-    #' @param arms a vector of arms' name on which number of events will be
-    #' counted. If \code{NULL}, arms in the trial when this function is
-    #' called. Otherwise, every name must be an arm ever added to the trial
-    #' (an error otherwise), and arms removed before this call are counted
-    #' as specified, with a warning unless the trial is silent.
-    #' @param type \code{all} if all target number of events are reached.
-    #' \code{any} if the any target number of events is reached.
-    #' @param ... subset conditions compatible with \code{dplyr::filter}. Number
-    #' Time of milestone is based on event counts on the subset of trial data.
-    #' @return data lock time
-    #'
+    ## @description
+    ## given a set of endpoints and target number of events, determine the data
+    ## lock time for a milestone (futility, interim, final, etc.). This function does
+    ## not change trial object (e.g. rolling back not yet randomized patients after
+    ## the found data lock time).
+    ## @param endpoints character vector. Data lock time is determined by a set
+    ## of endpoints.
+    ## @param target_n_events target number of events for each of the
+    ## \code{endpoints}.
+    ## @param arms a vector of arms' name on which number of events will be
+    ## counted. If \code{NULL}, arms in the trial when this function is
+    ## called. Otherwise, every name must be an arm ever added to the trial
+    ## (an error otherwise), and arms removed before this call are counted
+    ## as specified, with a warning unless the trial is silent.
+    ## @param type \code{all} if all target number of events are reached.
+    ## \code{any} if the any target number of events is reached.
+    ## @param ... subset conditions compatible with \code{dplyr::filter}. Number
+    ## Time of milestone is based on event counts on the subset of trial data.
+    ## @return data lock time
+    ##
     get_data_lock_time_by_event_number = function(endpoints, arms,
                                                   target_n_events,
                                                   type = c('all', 'any'),
@@ -3301,33 +3305,31 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given a target number of enrolled patients, determine the data
-    #' lock time for a milestone (futility, interim, final, etc.). This function does
-    #' not change trial object (e.g. rolling back not yet randomized patients after
-    #' the found data lock time). It is similar to get_data_lock_time_by_event_number
-    #' but only focus on patient_id.
-    #' @param target_n_patients target number of enrolled patients.
-    #' @param arms a vector of arms' name on which number of patients will be
-    #' counted. If \code{NULL}, arms in the trial when this function is
-    #' called. Otherwise, every name must be an arm ever added to the trial
-    #' (an error otherwise), and arms removed before this call are counted
-    #' as specified, with a warning unless the trial is silent.
-    #' @param min_treatment_duration numeric. Zero or positive value.
-    #' minimum treatment duration of enrolled patients.
-    #' If 0, it looks for triggering time based on number of enrolled
-    #' patients in population specified by \code{...} and \code{arms}. If positive,
-    #' it means that milestone is triggered when a specific number of enrolled
-    #' patients have received treatment for at least \code{min_treatment_duration}
-    #' duration. It is users' responsibility to assure that the unit of
-    #' \code{min_treatment_duration} are consistent with
-    #' readout of non-tte endpoints, dropout time, and calendar time of milestones.
-    #' @param ... subset conditions compatible with \code{dplyr::filter}. Number
-    #' Time of milestone is based on event counts on the subset of trial data.
-    #' @return data lock time
-    #'
+    ## @description
+    ## given a target number of enrolled patients, determine the data
+    ## lock time for a milestone (futility, interim, final, etc.). This function does
+    ## not change trial object (e.g. rolling back not yet randomized patients after
+    ## the found data lock time). It is similar to get_data_lock_time_by_event_number
+    ## but only focus on patient_id.
+    ## @param target_n_patients target number of enrolled patients.
+    ## @param arms a vector of arms' name on which number of patients will be
+    ## counted. If \code{NULL}, arms in the trial when this function is
+    ## called. Otherwise, every name must be an arm ever added to the trial
+    ## (an error otherwise), and arms removed before this call are counted
+    ## as specified, with a warning unless the trial is silent.
+    ## @param min_treatment_duration numeric. Zero or positive value.
+    ## minimum treatment duration of enrolled patients.
+    ## If 0, it looks for triggering time based on number of enrolled
+    ## patients in population specified by \code{...} and \code{arms}. If positive,
+    ## it means that milestone is triggered when a specific number of enrolled
+    ## patients have received treatment for at least \code{min_treatment_duration}
+    ## duration. It is users' responsibility to assure that the unit of
+    ## \code{min_treatment_duration} are consistent with
+    ## readout of non-tte endpoints, dropout time, and calendar time of milestones.
+    ## @param ... subset conditions compatible with \code{dplyr::filter}. Number
+    ## Time of milestone is based on event counts on the subset of trial data.
+    ## @return data lock time
+    ##
     get_data_lock_time_by_enrollment = function(arms,
                                                 target_n_patients,
                                                 min_treatment_duration,
@@ -3415,18 +3417,14 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' check if the trial has any arm. Return \code{TRUE} or \code{FALSE}.
+    ## @description
+    ## check if the trial has any arm. Return \code{TRUE} or \code{FALSE}.
     has_arm = function(){
       private$get_number_arms() > 0
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' plot of cumulative number of events/samples over calendar time.
+    ## @description
+    ## plot of cumulative number of events/samples over calendar time.
     event_plot = function(){
 
       trial_data <- private$get_trial_data()
@@ -3594,38 +3592,32 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' mute all messages (not including warnings)
-    #' @param silent logical.
+    ## @description
+    ## mute all messages (not including warnings)
+    ## @param silent logical.
     mute = function(silent){
       private$silent <- silent
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' control whether the per-arm event count table is saved in trial
-    #' output at every milestone. It is set by \code{controller$run()}
-    #' through its argument \code{tidy}.
-    #' @param tidy logical. If \code{TRUE}, the per-arm event count table
-    #' (output column \code{n_events_<milestone>_<arms>}) is not saved in
-    #' trial output; the per-endpoint totals and milestone times are still
-    #' saved. The table remains available in the attributes of locked data,
-    #' so \code{event_plot()} is unaffected.
+    ## @description
+    ## control whether the per-arm event count table is saved in trial
+    ## output at every milestone. It is set by \code{controller$run()}
+    ## through its argument \code{tidy}.
+    ## @param tidy logical. If \code{TRUE}, the per-arm event count table
+    ## (output column \code{n_events_<milestone>_<arms>}) is not saved in
+    ## trial output; the per-endpoint totals and milestone times are still
+    ## saved. The table remains available in the attributes of locked data,
+    ## so \code{event_plot()} is unaffected.
     tidy_output = function(tidy){
       stopifnot(is.logical(tidy) && length(tidy) == 1 && !is.na(tidy))
       private$save_event_count_per_arm <- !tidy
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' reset a trial to its snapshot taken before it was executed. Seed will be
-    #' reassigned with a new one. Enrollment time are re-generated. If the trial
-    #' already have arms when this function is called, they are added back to
-    #' recruit patients again.
+    ## @description
+    ## reset a trial to its snapshot taken before it was executed. Seed will be
+    ## reassigned with a new one. Enrollment time are re-generated. If the trial
+    ## already have arms when this function is called, they are added back to
+    ## recruit patients again.
     reset = function() {
 
       arms <- private$.snapshot[['arms']]
@@ -3688,10 +3680,8 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' make a snapshot of arms
+    ## @description
+    ## make a snapshot of arms
     make_arms_snapshot = function(){
       arm_names <- self$get_arms_name()
       arms <- private$get_arms()
@@ -3721,57 +3711,28 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' report whether the trial has left its as-designed state, i.e., at
-    #' least one replicate has been (partially) executed on it. The
-    #' controller refuses to start \code{run()} on such a trial: wrapping an
-    #' already-run trial in a new controller would otherwise bypass the
-    #' run-twice guard and simulate from a dirty state.
+    ## @description
+    ## report whether the trial has left its as-designed state, i.e., at
+    ## least one replicate has been (partially) executed on it. The
+    ## controller refuses to start \code{run()} on such a trial: wrapping an
+    ## already-run trial in a new controller would otherwise bypass the
+    ## run-twice guard and simulate from a dirty state.
     has_been_run = function(){
       private$now > 0 || length(private$milestone_time) > 0
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return and clear the queue of requests scheduled by
-    #' \code{update_milestone()} and \code{cancel_milestone()} within the
-    #' current action function. It is called by the listener right after
-    #' each action function returns, to apply the requests to its
-    #' registered milestones.
+    ## @description
+    ## return and clear the queue of requests scheduled by
+    ## \code{update_milestone()} and \code{cancel_milestone()} within the
+    ## current action function. It is called by the listener right after
+    ## each action function returns, to apply the requests to its
+    ## registered milestones.
     pop_milestone_updates = function(){
       requests <- private$milestone_update_queue
       private$milestone_update_queue <- list()
       requests
     },
 
-    #' @description
-    #' print a trial
-    print = function(){
-      white_text_blue_bg <- "" ## "\033[37;44m"
-      reset <- "" ## "\033[0m"  # Reset to default color
-      logo <- '\u2695\u2695' ## stringi::stri_escape_unicode('⚕')
-
-      cat(white_text_blue_bg, logo, '        Trial Name: ', private$get_name(), reset, '\n')
-      cat(white_text_blue_bg, logo, '       Description: ', private$get_description(), reset, '\n')
-      cat(white_text_blue_bg, logo, '    Number of Arms: ', private$get_number_arms(), reset, '\n')
-      cat(white_text_blue_bg, logo, '   Registered Arms: ',
-          paste0(self$get_arms_name(), collapse = ', '), reset, '\n')
-      cat(white_text_blue_bg, logo, '      Sample Ratio: ',
-          paste0(self$get_sample_ratio(), collapse = ', '), reset, '\n')
-      cat(white_text_blue_bg, logo, 'Number of Patients: ', private$get_number_patients(), reset, '\n')
-      cat(white_text_blue_bg, logo, '           Regimen: ', ifelse(is.null(private$get_regimen()), 'not set', 'set'), reset, '\n')
-      cat(white_text_blue_bg, logo, '       Random Seed: ', private$get_seed(), reset, '\n')
-
-      invisible(self)
-
-    }
-
-  ),
-
-  private = list(
     ## @description
     ## return everything in a trial that triggering conditions of milestones
     ## are evaluated on: trial data, and names of arms in the trial or ever
@@ -4297,7 +4258,7 @@ Trials <- R6::R6Class(
       }
 
       ## create stratum and randomization queue
-      if(!self$has_arm()){
+      if(!private$has_arm()){
         stop('No arm registered to the trial yet. Cannot randomize patients. ')
       }
 
@@ -4647,7 +4608,7 @@ Trials <- R6::R6Class(
     ## n_patients is greater than remaining patients as planned.
     enroll_patients = function(n_patients = NULL){
 
-      if(!self$has_arm()){
+      if(!private$has_arm()){
         stop('No arm is added in the trial yet. Patient cannot be enrolled. ')
       }
 
