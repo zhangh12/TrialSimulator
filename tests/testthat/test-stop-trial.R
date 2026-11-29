@@ -191,7 +191,7 @@ test_that('the milestone being triggered is named when milestones are due at the
       milestone(name = 'b', when = calendarTime(time = 10), action = b_action),
       milestone(name = 'c', when = calendarTime(time = 20))
     )
-    lstn$mute(FALSE)
+    private_of(lstn)$mute(FALSE)
     controller(tr, lstn)$run(n = 1, plot_event = FALSE, silent = FALSE)
   }
 

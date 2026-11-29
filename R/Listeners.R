@@ -14,12 +14,6 @@
 #' \item \code{$get_milestone_names()} return names of registered milestones.
 #' }
 #'
-#' \strong{Internal machinery.} The remaining public methods
-#' (\code{$monitor()}, \code{$mute()} and \code{$reset()}) are public only
-#' because they are invoked on a listener object by other components of the
-#' package (controllers), which R6 cannot grant through private members.
-#' Users should not call them directly.
-#'
 #' @docType class
 #' @examples
 #' ##
@@ -30,6 +24,41 @@ Listeners <- R6::R6Class(
   'Listeners',
 
   private = list(
+    ## @description
+    ## scan, check, and trigger registered milestones.
+    ## Milestones are triggered in the order of time. Ties are broken by
+    ## the order of registration.
+    ## @param trial a \code{Trial} object.
+    monitor = function(trial){
+
+      private$start_monitoring(trial)
+      on.exit(private$stop_monitoring(), add = TRUE)
+
+      while(private$trigger_next(trial)){}
+
+      invisible(NULL)
+    },
+
+    ## @description
+    ## mute all messages (not including warnings)
+    ## @param silent logical.
+    mute = function(silent){
+      private$silent <- silent
+      for(milestone in private$get_milestones()){
+        private_of(milestone)$mute(private$silent)
+      }
+    },
+
+    ## @description
+    ## reset all milestones registered to the listener. Usually, this is called
+    ## before a controller can run additional replicates of simulation.
+    reset = function(){
+      milestones <- private$get_milestones()
+      for(milestone in milestones){
+        private_of(milestone)$reset()
+      }
+    },
+
     milestones = list(),
     silent = FALSE,
 
@@ -475,49 +504,6 @@ Listeners <- R6::R6Class(
       }
       return(names)
 
-    },
-
-    ## ---- internal machinery (called by other components; not for users) -----
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' scan, check, and trigger registered milestones.
-    #' Milestones are triggered in the order of time. Ties are broken by
-    #' the order of registration.
-    #' @param trial a \code{Trial} object.
-    monitor = function(trial){
-
-      private$start_monitoring(trial)
-      on.exit(private$stop_monitoring(), add = TRUE)
-
-      while(private$trigger_next(trial)){}
-
-      invisible(NULL)
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' mute all messages (not including warnings)
-    #' @param silent logical.
-    mute = function(silent){
-      private$silent <- silent
-      for(milestone in private$get_milestones()){
-        private_of(milestone)$mute(private$silent)
-      }
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' reset all milestones registered to the listener. Usually, this is called
-    #' before a controller can run additional replicates of simulation.
-    reset = function(){
-      milestones <- private$get_milestones()
-      for(milestone in milestones){
-        private_of(milestone)$reset()
-      }
     }
   )
 

@@ -38,7 +38,7 @@ Syncs <- R6::R6Class(
 
       for(i in seq_along(private$trials)){
         private$trials[[i]]$mute(silent)
-        private$listeners[[i]]$mute(silent)
+        private_of(private$listeners[[i]])$mute(silent)
         ## re-applied at every replicate: trial$reset() restores the
         ## snapshot value of the underlying field between replicates.
         private$trials[[i]]$tidy_output(tidy)
@@ -198,7 +198,7 @@ Syncs <- R6::R6Class(
     reset_trials_ = function(){
       for(i in seq_along(private$trials)){
         private$trials[[i]]$reset()
-        private$listeners[[i]]$reset()
+        private_of(private$listeners[[i]])$reset()
       }
     },
 
@@ -330,7 +330,12 @@ Syncs <- R6::R6Class(
           tasks <- vector("list", n_workers)
           for(i in seq_len(n_workers)){
             tasks[[i]] <- mirai::mirai(
-              run_sync_on_worker(pairs_raw, reps, silent, tidy),
+              {
+                ## attached for action functions defined by users, which
+                ## call functions of the package
+                library(TrialSimulator)
+                run_sync_on_worker(pairs_raw, reps, silent, tidy)
+              },
               run_sync_on_worker = run_sync_on_worker,
               pairs_raw = pairs_raw,
               reps = reps_per_worker[i],
@@ -470,7 +475,7 @@ Syncs <- R6::R6Class(
 
       for(i in seq_along(private$trials)){
         ## see Controllers$run()
-        private$listeners[[i]]$reset()
+        private_of(private$listeners[[i]])$reset()
         private$trials[[i]]$make_arms_snapshot()
         ctrl_private <- private_of(private$controllers[[i]])
         ctrl_private$output <- NULL
@@ -533,7 +538,7 @@ with_trial_name <- function(expr, trial_name){
 ## names, and the error message (NULL if no error).
 run_sync_on_worker <- function(pairs_raw, reps, silent, tidy){
 
-  ## see comments in Controllers$run_parallel_()
+  ## see comments in run_controller_on_worker()
   RNGkind('default')
 
   pairs <- unserialize(pairs_raw)

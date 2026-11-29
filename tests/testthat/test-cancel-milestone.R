@@ -203,7 +203,7 @@ test_that('a cancelled milestone cannot be updated', {
 test_that('cancel_milestone() reports what is cancelled', {
 
   lstn <- make_listener(function(trial) cancel_milestone(trial, name = c('b', 'd')))
-  lstn$mute(FALSE)
+  private_of(lstn)$mute(FALSE)
   ctl <- controller(make_trial(), lstn)
 
   msg <- NULL

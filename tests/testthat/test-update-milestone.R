@@ -132,7 +132,7 @@ test_that("as-designed when/action are restored between replicates", {
   expect_false(identical(final_ms$.__enclos_env__$private$get_action(), action_orig))
 
   ## ... and reset() restores the as-designed milestone exactly
-  lstn$reset()
+  private_of(lstn)$reset()
   expect_identical(final_ms$.__enclos_env__$private$get_trigger_condition(), when_orig)
   expect_identical(final_ms$.__enclos_env__$private$get_action(), action_orig)
 })
