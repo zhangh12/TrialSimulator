@@ -97,7 +97,7 @@ Listeners <- R6::R6Class(
     start_monitoring = function(trial){
 
       if(!trial$has_arm()){
-        stop('No arm is found in the trial. ',
+        stop('No arm is found in trial <', private_of(trial)$get_name(), '>. ',
              'Make sure that Trial$add_arms() has been executed before running the trial. ')
       }
 
@@ -154,6 +154,21 @@ Listeners <- R6::R6Class(
       if(private_of(trial)$is_stopped()){
         return(FALSE)
       }
+
+      ## trials run by sync() print their messages and warnings in turn, so
+      ## each of them is labeled with the name of its trial
+      if(length(private_of(trial)$peers) > 1){
+        return(with_trial_name(private$trigger_next_(trial),
+                               private_of(trial)$get_name()))
+      }
+
+      private$trigger_next_(trial)
+    },
+
+    ## @description
+    ## the body of trigger_next().
+    ## @param trial a \code{Trial} object.
+    trigger_next_ = function(trial){
 
       next_one <- private$next_milestone(trial)
       if(is.null(next_one)){
@@ -217,13 +232,33 @@ Listeners <- R6::R6Class(
         },
         error = function(e){
           trial$save(e$message, 'error_message', overwrite = TRUE)
+
+          peers <- private_of(trial)$peers
+          if(length(peers) > 1){
+            ## trials run by sync(): the replicate is determined by seeds of
+            ## all trials
+            where <- paste0('> of trial <', private_of(trial)$get_name())
+            seed_hint <- paste0(
+              'To fully replicate the issue in debugging, set ',
+              paste0('seed = <',
+                     vapply(peers, function(peer) peer$get_output('seed'),
+                            numeric(1)),
+                     '> in trial <', names(peers), '>', collapse = ', '),
+              ', and create the trials one after another in this order ',
+              '(trial() followed by add_arms()). ')
+          }else{
+            where <- ''
+            seed_hint <- paste0(
+              'To fully replicate the issue in debugging, set seed = <',
+              trial$get_output('seed'), '> in trial(...). ')
+          }
+
           stop('Error in executing action function of milestone <',
-               milestone$get_name(), '>: \n',
+               milestone$get_name(), where, '>: \n',
                e$message, '\n\n',
                'Please set a breakpoint in its action function to debug it. \n',
                'The browser() function can be helpful for a step-by-step diagnosis. \n',
-               'To fully replicate the issue in debugging, set seed = <',
-               trial$get_output('seed'), '> in trial(...). ')
+               seed_hint)
         }
       )
 

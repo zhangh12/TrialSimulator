@@ -11,6 +11,9 @@
 #' monitors trials to triggered pre-defined milestones and execute action
 #' functions. See vignettes of this package for more examples.
 #'
+#' To run trials of several controllers together, on the same calendar
+#' time, see \code{sync()}.
+#'
 #' @param trial an object returned from \code{trial()}.
 #' @param listener an object returned from \code{listener()}.
 #'

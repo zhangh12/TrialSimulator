@@ -24,6 +24,9 @@ and a listener object to run simulations, in which the trial object defines
 endpoints, arms, and other settings of a trial, while the listener object
 monitors trials to triggered pre-defined milestones and execute action
 functions. See vignettes of this package for more examples.
+
+To run trials of several controllers together, on the same calendar
+time, see \code{sync()}.
 }
 \examples{
 

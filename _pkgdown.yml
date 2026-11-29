@@ -17,6 +17,7 @@ reference:
   - milestone
   - listener
   - controller
+  - sync
   - calendarTime
   - enrollment
   - eventNumber
@@ -73,6 +74,7 @@ reference:
   - Milestones
   - Listeners
   - Controllers
+  - Syncs
   - Regimens
 - title: internal
   contents:

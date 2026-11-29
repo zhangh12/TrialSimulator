@@ -3741,6 +3741,13 @@ Trials <- R6::R6Class(
 
     ## TRUE once stop_trial() is called in the current replicate
     stopped = FALSE,
+
+    ## trials run together by sync(), including this one, in a list named by
+    ## trial names. NULL when the trial is run alone. It is set by sync() at
+    ## the beginning of every replicate and cleared at its end, because a
+    ## trial holding references to other trials cannot be deep-cloned or
+    ## serialized on its own.
+    peers = NULL,
     arm_time = list(), # time when arms are added to or removed from the trial
 
     regimen = NULL,
