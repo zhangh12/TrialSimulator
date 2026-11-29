@@ -80,6 +80,36 @@ test_that("summarizeMilestoneTime handles milestones that are not triggered", {
   expect_invisible(plot(res))
 })
 
+test_that("plot.milestone_time_summary wraps long labels", {
+
+  output <- data.frame(
+    `milestone_time_<interim>` = c(10, 12, 14, 16),
+    `milestone_time_<second interim analysis for efficacy>` = c(20, 22, Inf, Inf),
+    check.names = FALSE
+  )
+  res <- summarizeMilestoneTime(output)
+  pdf(NULL); on.exit(dev.off())
+  p <- plot(res)
+  labels <- p$scales$get_scales('x')$labels
+
+  ## two milestones: up to 50 characters per line
+  expect_equal(unname(labels),
+               c('interim',
+                 'second interim analysis for efficacy\n(triggered: 50%)'))
+
+  ## many milestones: labels are wrapped at spaces
+  output <- as.data.frame(
+    setNames(rep(list(c(1, 2, Inf)), 10),
+             paste0('milestone_time_<analysis number ', 1:10, ' of the trial>')),
+    check.names = FALSE
+  )
+  p <- plot(summarizeMilestoneTime(output))
+  labels <- p$scales$get_scales('x')$labels
+  expect_equal(unname(labels[1]),
+               'analysis\nnumber 1\nof the\ntrial\n(triggered:\n66.7%)')
+  expect_true(all(nchar(unlist(strsplit(labels, '\n'))) <= 11))
+})
+
 test_that("summarizeDataFrame produces HTML for mixed-type data", {
 
   skip_if_not_installed("survival")

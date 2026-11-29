@@ -1,3 +1,9 @@
+# TrialSimulator 1.41.0
+
+## Updates
+
+- `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
+
 # TrialSimulator 1.40.0
 
 ## Updates

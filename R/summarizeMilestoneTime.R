@@ -114,7 +114,8 @@ summarizeMilestoneTime <- function(output){
 #' @return no return value, called to display a boxplot of milestone
 #' triggering times. Replicates in which a milestone is not triggered are
 #' excluded for that milestone, and the proportion of replicates in which
-#' it is triggered is shown in its label if lower than 100\%.
+#' it is triggered is shown in its label if lower than 100\%. Long labels
+#' are wrapped at spaces.
 #'
 #' @export
 #'
@@ -123,11 +124,22 @@ plot.milestone_time_summary <- function(x, ...){
   df <- attr(x, 'time') %>% stack()
   df <- df[is.finite(df$values), , drop = FALSE]
 
+  ## Labels are horizontal, and wrapped at spaces to avoid overlapping.
+  ## The number of characters available to a label is estimated from the
+  ## number of milestones: about 100 characters fit across a plot of
+  ## default size. strwrap() breaks a line before it reaches width.
+  width <- max(8, floor(100 / nrow(x))) + 1
+  wrap <- function(text){
+    vapply(text, function(s) paste(strwrap(s, width = width), collapse = '\n'),
+           character(1), USE.NAMES = FALSE)
+  }
+
   labels <- setNames(
     ifelse(!is.na(x$triggered) & x$triggered < 1,
-           paste0(x$milestone, '\n(triggered: ',
-                  round(100 * x$triggered, 1), '%)'),
-           x$milestone),
+           paste0(wrap(x$milestone), '\n',
+                  wrap(paste0('(triggered: ',
+                              round(100 * x$triggered, 1), '%)'))),
+           wrap(x$milestone)),
     x$milestone
   )
 
@@ -138,7 +150,7 @@ plot.milestone_time_summary <- function(x, ...){
          y = 'Time',
          x = 'Milestone') +
     theme_minimal() +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+    theme(axis.title.x = element_text(margin = margin(t = 12)))
 
   print(p)
 
