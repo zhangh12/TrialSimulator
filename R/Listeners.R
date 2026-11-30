@@ -403,10 +403,13 @@ Listeners <- R6::R6Class(
               trial$get_output('seed'), '> in trial(...). ')
           }
 
-          stop('Error in executing action function of milestone <',
+          ## the error can be raised by the trigger condition, e.g., when it
+          ## cannot be met, or by the action function
+          stop('Error in triggering milestone <',
                private_of(milestone)$get_name(), where, '>: \n',
                e$message, '\n\n',
-               'Please set a breakpoint in its action function to debug it. \n',
+               'If the error is raised in the action function, set a ',
+               'breakpoint in it to debug it. \n',
                'The browser() function can be helpful for a step-by-step diagnosis. \n',
                seed_hint)
         }

@@ -123,3 +123,14 @@ test_that("silent = FALSE still emits the unreachable-target warning", {
                  regexp = 'No enough events')
 
 })
+
+test_that("an unreachable condition is reported as an error in triggering the milestone", {
+
+  tr <- make_simple_trial()
+
+  m <- milestone(name = 'm', when = eventNumber(endpoint = 'pfs', n = 100000))
+
+  expect_error(suppressWarnings(run_milestone(tr, m)),
+               regexp = 'Error in triggering milestone <m>', fixed = TRUE)
+
+})
