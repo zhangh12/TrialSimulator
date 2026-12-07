@@ -22,7 +22,12 @@
 #' of the other trial at that time.
 #'
 #' Like other conditions, it can be combined using \code{&} and \code{|},
-#' and be used in \code{update_milestone()}.
+#' with \code{calendarTime()}, \code{enrollment()}, \code{eventNumber()},
+#' or \code{at()} of the same or another trial, and be used in
+#' \code{update_milestone()}. A condition given to \code{when} is evaluated
+#' on the other trial, while a condition combined with \code{at()} is
+#' evaluated on the trial that the milestone belongs to. See examples
+#' below.
 #'
 #' If the other trial is stopped by \code{stop_trial()}, nothing happens in
 #' it afterwards: a condition that is not met by then will never be met,
@@ -72,6 +77,33 @@
 #' ## whichever comes first: 100 events in trial <T1>, or month 24
 #' at(trial = 'T1', when = eventNumber(endpoint = 'os', n = 100)) |
 #'   calendarTime(time = 24)
+#'
+#' ## A condition combined with at() is evaluated on the trial that the
+#' ## milestone belongs to: when the milestone <interim> of trial <T1> is
+#' ## triggered and 100 patients are enrolled in this trial
+#' at(trial = 'T1', when = 'interim') & enrollment(n = 100)
+#'
+#' ## A condition inside at() is evaluated on trial <T1>: when 300 patients
+#' ## are enrolled and 100 events are observed, both in trial <T1>
+#' at(trial = 'T1',
+#'    when = enrollment(n = 300) & eventNumber(endpoint = 'os', n = 100))
+#'
+#' ## at() of more than one trial. Use parentheses when & and | are mixed:
+#' ## when the milestone <final> of trial <T1> or of trial <T3> is
+#' ## triggered, but not before month 12
+#' (at(trial = 'T1', when = 'final') | at(trial = 'T3', when = 'final')) &
+#'   calendarTime(time = 12)
+#'
+#' ## at() in update_milestone(): an action function that changes the
+#' ## condition of the milestone <final> of this trial, so that it is
+#' ## triggered when the milestone <final> of trial <T1> is triggered, or at
+#' ## month 36, whichever comes first
+#' wait_for_t1 <- function(trial){
+#'   update_milestone(
+#'     trial, name = 'final',
+#'     when = at(trial = 'T1', when = 'final') | calendarTime(time = 36)
+#'   )
+#' }
 #'
 #' ## Trial <T1> can be stopped at its milestone <interim>, after which its
 #' ## milestone <final> is not triggered. A trial with a milestone waiting

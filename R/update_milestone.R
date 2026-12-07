@@ -35,9 +35,9 @@
 #' @param name character. Name of the milestone to be updated. It must be
 #' registered with the listener and not yet triggered.
 #' @param when (optional) new triggering condition, an object returned by
-#' \code{calendarTime()}, \code{enrollment()}, \code{eventNumber()} or their
-#' combinations using \code{&} and \code{|}. If \code{NULL}, the triggering
-#' condition is left unchanged.
+#' \code{calendarTime()}, \code{enrollment()}, \code{eventNumber()},
+#' \code{at()} or their combinations using \code{&} and \code{|}. If
+#' \code{NULL}, the triggering condition is left unchanged.
 #' @param action (optional) new action function. See \code{action} of
 #' \code{milestone()}. If \code{NULL}, the action is left unchanged.
 #' @param ... (optional) named arguments of the new \code{action}. Only

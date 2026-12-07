@@ -741,9 +741,9 @@ milestone stops the simulation with an error.
 registered with the listener and not yet triggered.}
 
 \item{\code{when}}{(optional) new triggering condition, an object returned by
-\code{calendarTime()}, \code{enrollment()}, \code{eventNumber()} or
-their combinations using \code{&} and \code{|}. If \code{NULL}, the
-triggering condition is left unchanged.}
+\code{calendarTime()}, \code{enrollment()}, \code{eventNumber()},
+\code{at()} or their combinations using \code{&} and \code{|}. If
+\code{NULL}, the triggering condition is left unchanged.}
 
 \item{\code{action}}{(optional) new action function. See \code{action} of
 \code{milestone()}. If \code{NULL}, the action is left unchanged.}
