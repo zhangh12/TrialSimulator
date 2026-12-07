@@ -59,7 +59,49 @@ at(trial = 'T1', when = enrollment(n = 300))
 at(trial = 'T1', when = eventNumber(endpoint = 'os', n = 100))
 ```
 
-With the first form, the action function of the milestone of trial `T1` is executed first, so that its results are available to trial `T2`. 
+With the first form, the action function of the milestone of trial `T1` is executed first, so that its results are available to trial `T2`.
+
+**`at()` can be combined with other conditions.** Using `&` and `|`, `at()` is combined with another `at()`, of the same trial or of another one, and with `calendarTime()`, `enrollment()` and `eventNumber()`. A condition combined by `|` is met at the earlier of the two times, and one combined by `&` at the later of the two; see the vignette [Condition System for Triggering Milestones in a Trial](https://zhangh12.github.io/TrialSimulator/articles/conditionSystem.html). Where a condition is written matters:
+
+-   a condition inside `at()`, i.e., given to its `when`, is evaluated on trial `T1`;
+-   a condition combined with `at()` is evaluated on trial `T2`, the trial that the milestone belongs to.
+
+For example, suppose that in a replicate, milestone `interim` of `T1` is triggered at month 10 and its milestone `final` at month 30, `T1` has enrolled 150 patients at month 15, and `T2` has enrolled 180 patients at month 18. The comments below give the time at which a milestone of `T2` with each of the conditions is triggered.
+
+```{r, eval = FALSE}
+## month 10: the earlier of 10 and 30
+at(trial = 'T1', when = 'interim') | at(trial = 'T1', when = 'final')
+
+## month 30: the later of 10 and 30
+at(trial = 'T1', when = 'interim') & at(trial = 'T1', when = 'final')
+
+## month 20: the earlier of 30 and 20
+at(trial = 'T1', when = 'final') | calendarTime(time = 20)
+
+## month 25: the later of 10 and 25
+at(trial = 'T1', when = 'interim') & calendarTime(time = 25)
+
+## month 18: enrollment() is outside at(), so it counts patients of <T2>;
+## the later of 10 and 18
+at(trial = 'T1', when = 'interim') & enrollment(n = 180)
+
+## month 15: enrollment() is inside at(), so it counts patients of <T1>;
+## the later of 10 and 15
+at(trial = 'T1', when = 'interim') &
+  at(trial = 'T1', when = enrollment(n = 150))
+
+## month 15: the condition in parentheses is met at month 5, the earlier
+## of 10 and 5; the later of 5 and 15
+(at(trial = 'T1', when = 'interim') | calendarTime(time = 5)) &
+  at(trial = 'T1', when = enrollment(n = 150))
+
+## month 12: the condition in parentheses is met at month 12, the later
+## of 12 and 10; the earlier of 30 and 12
+at(trial = 'T1', when = 'final') |
+  (calendarTime(time = 12) & at(trial = 'T1', when = 'interim'))
+```
+
+The same conditions can be given to `when` of `update_milestone()` in an action function of `T2`, to change the condition of one of its milestones that is not triggered yet.
 
 **A trial reads results of another one through `get_custom_data(from = )`.** An action function can only alter the trial it belongs to. To pass a result to another trial, save it with `trial$save_custom_data()`; the other trial reads it with `trial$get_custom_data(name = , from = 'T1')`. 
 
