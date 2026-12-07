@@ -48,14 +48,8 @@ Syncs <- R6::R6Class(
       ## rather than once in initialize() because private_of(trial)$reset() restores
       ## the trial to its snapshot, and because a trial holding references
       ## to other trials cannot be deep-cloned or serialized on its own.
-      for(trial in private$trials){
-        trial_private <- private_of(trial)
-        trial_private$peers <- private$trials
-        trial_private$peer_listeners <- private$listeners
-      }
-      for(i in seq_along(private$trials)){
-        private_of(private$listeners[[i]])$start_monitoring(private$trials[[i]])
-      }
+      ## They forget each other when the replicate ends, also if it fails
+      ## before it starts, e.g., when a triggering condition is not valid.
       on.exit(
         {
           for(listener in private$listeners){
@@ -69,6 +63,14 @@ Syncs <- R6::R6Class(
         },
         add = TRUE
       )
+      for(trial in private$trials){
+        trial_private <- private_of(trial)
+        trial_private$peers <- private$trials
+        trial_private$peer_listeners <- private$listeners
+      }
+      for(i in seq_along(private$trials)){
+        private_of(private$listeners[[i]])$start_monitoring(private$trials[[i]])
+      }
 
       ## time of the milestone triggered most recently
       clock <- -Inf

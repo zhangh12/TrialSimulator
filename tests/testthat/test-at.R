@@ -283,6 +283,9 @@ test_that('misuse of at() is reported', {
   expect_error(run(pair1, t2_pair(at('T3', 'ia'))),
                'milestone <start> of trial <T2>.*trial <T3>, which is not run')
   expect_length(pair1[[1]]$get_milestone_time(), 0)
+  ## trials do not keep references to each other after the failed run
+  expect_null(private_of(pair1[[1]])$peers)
+  expect_null(private_of(pair1[[1]])$peer_listeners)
 
   expect_error(run(t1_pair(), t2_pair(at('T1', 'interim'))),
                'milestone <interim> of trial <T1>, which is not registered')
