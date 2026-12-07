@@ -55,6 +55,9 @@ Listeners <- R6::R6Class(
     ## condition should be evaluated again when the milestone is triggered,
     ## so that its warnings or errors are raised; \code{probed_time} is
     ## always returned, \code{Inf} if the milestone cannot be reached.
+    ## \code{in_vain} holds milestones that can never be triggered because
+    ## of other trials, in a list named by them of what they wait for, see
+    ## \code{Condition$get_vain_waits()}.
     ## @param trial a \code{Trial} object.
     next_milestone = function(trial){
 
@@ -78,6 +81,24 @@ Listeners <- R6::R6Class(
       times <- vapply(private$probed[names(pending)],
                       function(probe) probe$time, numeric(1))
 
+      ## Among milestones that cannot be reached, find those that can
+      ## never be triggered because what they wait for in another trial
+      ## will not happen, e.g., a milestone of a trial that is stopped.
+      ## It is an error unless the trial responds to it in time, see
+      ## Syncs$run_().
+      in_vain <- list()
+      if(any(is.infinite(times)) && !is.null(private_of(trial)$peers)){
+        for(name in names(pending)[is.infinite(times)]){
+          if(is.null(private$probed[[name]]$vain_waits)){
+            private$probed[[name]]$vain_waits <-
+              private_of(pending[[name]])$get_vain_waits(trial)
+          }
+          if(length(private$probed[[name]]$vain_waits) > 0){
+            in_vain[[name]] <- private$probed[[name]]$vain_waits
+          }
+        }
+      }
+
       ## Among milestones due at the earliest time, one that waits for a
       ## milestone of another trial (see at()) goes after the others; then
       ## the order of registration decides.
@@ -96,7 +117,8 @@ Listeners <- R6::R6Class(
       list(milestone = pending[[name]],
            probed_time = probe$time,
            waiting = waiting[order(waiting)][1],
-           time = if(probe$clean) probe$time else NULL)
+           time = if(probe$clean) probe$time else NULL,
+           in_vain = in_vain)
     },
 
     ## @description
@@ -138,12 +160,14 @@ Listeners <- R6::R6Class(
 
     ## @description
     ## return the time of the milestone to be triggered next, in a list of
-    ## \code{time} and \code{waiting}. \code{time} is \code{Inf} if no
-    ## remaining milestone can be reached; \code{NA} if there is nothing
-    ## to trigger, i.e., all milestones have been triggered or cancelled,
-    ## or the trial is stopped. \code{waiting} is \code{TRUE} if that
-    ## milestone waits for a milestone of another trial that is not
-    ## triggered yet, see \code{at()}.
+    ## \code{time}, \code{waiting} and \code{in_vain}. \code{time} is
+    ## \code{Inf} if no remaining milestone can be reached; \code{NA} if
+    ## there is nothing to trigger, i.e., all milestones have been
+    ## triggered or cancelled, or the trial is stopped. \code{waiting} is
+    ## \code{TRUE} if that milestone waits for a milestone of another
+    ## trial that is not triggered yet, see \code{at()}. \code{in_vain}
+    ## holds milestones that can never be triggered because of other
+    ## trials, see \code{next_milestone()}.
     ## @param trial a \code{Trial} object.
     next_trigger_time = function(trial){
 
@@ -156,7 +180,8 @@ Listeners <- R6::R6Class(
         return(list(time = NA_real_, waiting = FALSE))
       }
 
-      list(time = next_one$probed_time, waiting = next_one$waiting)
+      list(time = next_one$probed_time, waiting = next_one$waiting,
+           in_vain = next_one$in_vain)
     },
 
     ## @description
@@ -165,8 +190,11 @@ Listeners <- R6::R6Class(
     ## trial. It serves conditions created by \code{at()} in other trials.
     ## @param name character. Name of a milestone.
     ## @param trial a \code{Trial} object, the trial this listener monitors.
-    ## @return a list of \code{time} and \code{triggered}. \code{time} is
-    ## \code{Inf} for a milestone that is cancelled.
+    ## @return a list of \code{time}, \code{triggered} and
+    ## \code{cancelled_at}. \code{time} is \code{Inf} for a milestone that
+    ## is cancelled or is not triggered when the trial is stopped.
+    ## \code{cancelled_at} is the name of the milestone at which it is
+    ## cancelled, \code{NULL} if it is not cancelled.
     probe_milestone = function(name, trial){
 
       milestone <- private$milestones[[name]]
@@ -182,6 +210,12 @@ Listeners <- R6::R6Class(
       }
 
       if(private_of(milestone)$is_cancelled()){
+        return(list(time = Inf, triggered = FALSE,
+                    cancelled_at = private_of(milestone)$get_cancelled_at()))
+      }
+
+      ## no milestone is triggered in a trial after it is stopped
+      if(private_of(trial)$is_stopped()){
         return(list(time = Inf, triggered = FALSE))
       }
 

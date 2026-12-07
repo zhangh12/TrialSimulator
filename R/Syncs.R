@@ -70,6 +70,9 @@ Syncs <- R6::R6Class(
         add = TRUE
       )
 
+      ## time of the milestone triggered most recently
+      clock <- -Inf
+
       repeat{
 
         next_ones <- lapply(
@@ -94,13 +97,96 @@ Syncs <- R6::R6Class(
         ## reached (Inf), triggering the picked one raises the error with
         ## its own diagnostic.
         i <- order(times, waiting)[1]
+
+        ## A milestone can wait for something in another trial that will
+        ## never happen, e.g., a milestone of a trial that is stopped.
+        ## Its trial should respond to it at the time it is known, i.e.,
+        ## update or cancel the milestone, or stop. Every trial has had
+        ## that chance once the clock is about to move on.
+        if(times[i] > clock){
+          private$check_vain_waits(next_ones)
+        }
+
         private_of(private$listeners[[i]])$trigger_next(private$trials[[i]])
+        clock <- times[i]
       }
 
       if(plot_event){
         for(trial in private$trials){
           trial$event_plot()
         }
+      }
+
+      invisible(NULL)
+    },
+
+    ## @description
+    ## stop with an error if a milestone of a trial waits for something in
+    ## another trial that will never happen, see run_().
+    ## @param next_ones a list of what
+    ## \code{Listeners$next_trigger_time()} returns for the trials.
+    check_vain_waits = function(next_ones){
+
+      for(i in seq_along(next_ones)){
+
+        in_vain <- next_ones[[i]]$in_vain
+        if(length(in_vain) == 0){
+          next
+        }
+
+        trial_name <- names(private$trials)[i]
+        milestones <- paste0('<', paste0(names(in_vain), collapse = ', '), '>')
+
+        waits <- vapply(
+          names(in_vain),
+          function(name){
+            paste0('Milestone <', name, '> waits for ',
+                   paste0(vapply(in_vain[[name]],
+                                 function(wait){
+                                   paste0(wait$what, ', ', wait$why)
+                                 },
+                                 character(1)),
+                          collapse = ', and for '),
+                   '. \n')
+          },
+          character(1))
+
+        respond_at <- unique(unlist(lapply(
+          in_vain,
+          function(waits){
+            vapply(waits,
+                   function(wait){
+                     paste0('at(trial = \'', wait$respond_at[['trial']],
+                            '\', when = \'', wait$respond_at[['when']],
+                            '\')')
+                   },
+                   character(1))
+          })))
+
+        pending <- names(
+          private_of(private$listeners[[i]])$get_pending_milestones())
+
+        seeds <- vapply(private$trials,
+                        function(trial) trial$get_output('seed'),
+                        numeric(1))
+
+        stop('Milestone(s) ', milestones, ' of trial <', trial_name,
+             '> can never be triggered. \n',
+             waits,
+             'Trial <', trial_name, '> should respond when that happens: ',
+             'in the action function of a milestone triggered by ',
+             paste0(respond_at, collapse = ' or '),
+             ', call update_milestone() or cancel_milestone() for ',
+             'milestone(s) ', milestones, ', or stop_trial(). \n',
+             'Milestone(s) of trial <', trial_name,
+             '> that are not triggered yet: <',
+             paste0(pending, collapse = ', '), '>. \n\n',
+             'To fully replicate the issue in debugging, set ',
+             paste0('seed = <', seeds, '> in trial <', names(seeds), '>',
+                    collapse = ', '),
+             ', and create the trials one after another in this order ',
+             '(trial() followed by add_arms()). ',
+             call. = FALSE)
       }
 
       invisible(NULL)

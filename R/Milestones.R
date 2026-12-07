@@ -109,6 +109,24 @@ Milestones <- R6::R6Class(
       !private$triggered && is.null(private$cancelled_at)
     },
 
+    ## @description
+    ## return the name of the milestone whose action function cancels this
+    ## milestone in the current replicate; \code{NULL} if it is not
+    ## cancelled.
+    get_cancelled_at = function(){
+      private$cancelled_at
+    },
+
+    ## @description
+    ## return what the trigger condition waits for in other trials that
+    ## will never happen, see \code{Condition$get_vain_waits()}. The
+    ## milestone can never be triggered if it is not empty.
+    ## @param trial a \code{Trial} object.
+    get_vain_waits = function(trial){
+      tryCatch(private$get_trigger_condition()$get_vain_waits(trial),
+               error = function(e) list())
+    },
+
     ## TRUE while probe_trigger_time() is running
     probing = FALSE,
 

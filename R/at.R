@@ -24,6 +24,20 @@
 #' Like other conditions, it can be combined using \code{&} and \code{|},
 #' and be used in \code{update_milestone()}.
 #'
+#' If the other trial is stopped by \code{stop_trial()}, nothing happens in
+#' it afterwards: a condition that is not met by then will never be met,
+#' and a milestone waiting for it can never be triggered. The same holds
+#' for a milestone waiting for a milestone that is cancelled by
+#' \code{cancel_milestone()}. The trial should respond when that happens,
+#' otherwise the simulation stops with an error. To respond, add a
+#' milestone triggered by \code{at()} at the milestone where the other
+#' trial is stopped, and in its action function, give the waiting
+#' milestone a new condition by \code{update_milestone()}, cancel it by
+#' \code{cancel_milestone()}, or stop the trial by \code{stop_trial()}.
+#' See the last example below. No response is needed for a milestone that
+#' can still be triggered, e.g., one with a condition
+#' \code{at(trial = 'T1', when = 'final') | calendarTime(time = 36)}.
+#'
 #' In the action function of such a milestone, results of the other trial
 #' are read by \code{trial$get_custom_data(name, from = )}, if the other
 #' trial saved them by \code{trial$save_custom_data()}. Give \code{when} as
@@ -50,13 +64,38 @@
 #'
 #' @examples
 #' ## when the milestone <interim> of trial <T1> is triggered
-#' at('T1', 'interim')
+#' at(trial = 'T1', when = 'interim')
 #'
 #' ## when 300 patients are enrolled in trial <T1>
-#' at('T1', enrollment(n = 300))
+#' at(trial = 'T1', when = enrollment(n = 300))
 #'
 #' ## whichever comes first: 100 events in trial <T1>, or month 24
-#' at('T1', eventNumber(endpoint = 'os', n = 100)) | calendarTime(time = 24)
+#' at(trial = 'T1', when = eventNumber(endpoint = 'os', n = 100)) |
+#'   calendarTime(time = 24)
+#'
+#' ## Trial <T1> can be stopped at its milestone <interim>, after which its
+#' ## milestone <final> is not triggered. A trial with a milestone waiting
+#' ## for <final> responds to it at <interim>, based on the decision that
+#' ## <T1> saved by trial$save_custom_data() at <interim>
+#' respond <- function(trial){
+#'   decision <- trial$get_custom_data(name = 'decision', from = 'T1')
+#'
+#'   ## T1 is stopped for futility: stop this trial as well
+#'   if(decision == 'futility'){
+#'     stop_trial(trial)
+#'   }
+#'
+#'   ## T1 is stopped for efficacy: go on without the adaptation
+#'   if(decision == 'efficacy'){
+#'     cancel_milestone(trial, name = 'adapt')
+#'   }
+#' }
+#'
+#' milestone(name = 'respond',
+#'           when = at(trial = 'T1', when = 'interim'),
+#'           action = respond)
+#' milestone(name = 'adapt',
+#'           when = at(trial = 'T1', when = 'final'))
 #'
 #' @export
 #'

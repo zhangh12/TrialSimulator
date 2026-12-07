@@ -47,6 +47,20 @@ ConditionCombiner <- R6::R6Class(
                  logical(1)))
     },
 
+    get_vain_waits = function(trial){
+
+      waits <- lapply(self$conditions,
+                      function(condition) condition$get_vain_waits(trial))
+
+      ## conditions combined by & cannot be met if any of them cannot;
+      ## conditions combined by | can be met as long as one of them can
+      if(self$operation == 'or' && !all(lengths(waits) > 0)){
+        return(list())
+      }
+
+      do.call(c, waits)
+    },
+
     validate = function(trial){
       for(condition in self$conditions){
         condition$validate(trial)

@@ -42,6 +42,12 @@ Simulation output of a replicate is affected in the same way as by
 the action function.
 }
 
+When trials are run together by \code{sync()}, a milestone of another
+trial that waits for a cancelled milestone through \code{at()} can
+never be triggered, which is an error unless that trial responds to it.
+\code{cancel_milestone()} is also one of the ways to respond. See
+\code{?at}.
+
 Note that this function should only be called within action functions of
 milestones. Calling it before any milestone has been triggered is an
 error.

@@ -18,6 +18,19 @@ Condition <- R6::R6Class(
       FALSE
     },
 
+    ## return what the condition waits for in other trials that will never
+    ## happen: a milestone that is not triggered when its trial is stopped
+    ## by stop_trial(), a milestone that is cancelled by
+    ## cancel_milestone(), or a condition that is not met when its trial
+    ## is stopped; see at(). Each of them is a list of \code{what},
+    ## \code{why} and \code{respond_at}, the trial and the milestone where
+    ## it is known. It is empty if the condition can still be met as far
+    ## as other trials are concerned. A milestone with a condition waiting
+    ## in vain can never be triggered.
+    get_vain_waits = function(trial){
+      list()
+    },
+
     ## check a condition against the trial before a replicate starts, to
     ## fail early on what would otherwise be found when its milestone is
     ## triggered. Nothing to check by default.

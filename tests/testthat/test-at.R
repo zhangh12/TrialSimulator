@@ -472,6 +472,338 @@ test_that('misuse of from = is reported', {
 
 })
 
+## ---- waiting for something that will never happen ----------------------------
+
+## T1 is stopped at <ia> (month 10), so <fa> (month 30) is not triggered
+stopping_t1 <- function(stop_it = TRUE) {
+  list(make_t1(), make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10),
+              action = function(trial) if(stop_it) stop_trial(trial)),
+    milestone(name = 'fa', when = calendarTime(time = 30))
+  ))
+}
+
+## T2 with <after_fa> waiting for <fa> of T1. respond is executed at <ia>
+## of T1, if given.
+waiting_t2 <- function(respond = NULL, after_fa = at(trial = 'T1', when = 'fa'),
+                       record = function(name) NULL) {
+  lstn <- make_listener(
+    milestone(name = 'm5', when = calendarTime(time = 5)),
+    milestone(name = 'after_fa', when = after_fa,
+              action = function(trial) record('after_fa')),
+    milestone(name = 'm20', when = calendarTime(time = 20)),
+    milestone(name = 'm50', when = calendarTime(time = 50))
+  )
+  if(!is.null(respond)){
+    lstn$add_milestones(
+      milestone(name = 'at_ia', when = at(trial = 'T1', when = 'ia'),
+                action = respond))
+  }
+  list(make_t2(), lstn)
+}
+
+t2_times <- function(ctl) {
+  out <- ctl$T2$get_output()
+  unlist(out[1, paste0('milestone_time_<', c('m5', 'after_fa', 'm20', 'm50'), '>')],
+         use.names = FALSE)
+}
+
+test_that('a milestone waiting for a milestone of a stopped trial is an error without a response', {
+
+  ## in either order of trials in sync()
+  for(t2_first in c(FALSE, TRUE)){
+    pairs <- list(stopping_t1(), waiting_t2())
+    if(t2_first) pairs <- rev(pairs)
+
+    err <- tryCatch(do.call(run, pairs), error = function(e) conditionMessage(e))
+
+    expect_match(err, 'Milestone(s) <after_fa> of trial <T2> can never be triggered',
+                 fixed = TRUE)
+    expect_match(err, paste0('Milestone <after_fa> waits for milestone <fa> of trial <T1>, ',
+                             'which is not triggered as trial <T1> is stopped at milestone <ia>'),
+                 fixed = TRUE)
+    expect_match(err, paste0('in the action function of a milestone triggered by ',
+                             'at(trial = \'T1\', when = \'ia\'), call update_milestone() ',
+                             'or cancel_milestone() for milestone(s) <after_fa>, or stop_trial()'),
+                 fixed = TRUE)
+    expect_match(err, 'Milestone(s) of trial <T2> that are not triggered yet: <after_fa, m20, m50>',
+                 fixed = TRUE)
+    expect_match(err, 'seed = <1> in trial <T1>', fixed = TRUE)
+  }
+
+  ## no error if T1 is not stopped
+  executed <- NULL
+  ctl <- run(stopping_t1(stop_it = FALSE),
+             waiting_t2(record = function(name) executed <<- c(executed, name)))
+  expect_equal(t2_times(ctl), c(5, 30, 20, 50))
+  expect_identical(executed, 'after_fa')
+
+})
+
+test_that('a trial responds by cancelling or updating the milestone, or stopping', {
+
+  for(t2_first in c(FALSE, TRUE)){
+
+    go <- function(respond, record = function(name) NULL) {
+      pairs <- list(stopping_t1(), waiting_t2(respond, record = record))
+      if(t2_first) pairs <- rev(pairs)
+      do.call(run, pairs)
+    }
+
+    ## cancelled: other milestones are triggered as usual
+    executed <- NULL
+    ctl <- go(function(trial) cancel_milestone(trial, name = 'after_fa'),
+              record = function(name) executed <<- c(executed, name))
+    expect_equal(t2_times(ctl), c(5, Inf, 20, 50))
+    expect_null(executed)
+    expect_equal(ctl$T2$get_output()[['milestone_time_<at_ia>']], 10)
+    expect_equal(ctl$T1$get_output()[['milestone_time_<fa>']], Inf)
+
+    ## updated
+    ctl <- go(function(trial) {
+      update_milestone(trial, name = 'after_fa', when = calendarTime(time = 25))
+    })
+    expect_equal(t2_times(ctl), c(5, 25, 20, 50))
+
+    ## stopped
+    ctl <- go(function(trial) stop_trial(trial))
+    expect_equal(t2_times(ctl), c(5, Inf, Inf, Inf))
+
+    ## a response that leaves the milestone waiting is not one
+    expect_error(go(function(trial) NULL),
+                 'Milestone(s) <after_fa> of trial <T2> can never be triggered',
+                 fixed = TRUE)
+    expect_error(
+      go(function(trial) {
+        update_milestone(trial, name = 'after_fa',
+                         when = at(trial = 'T1', when = 'fa') & calendarTime(time = 40))
+      }),
+      'Milestone(s) <after_fa> of trial <T2> can never be triggered',
+      fixed = TRUE)
+  }
+
+})
+
+test_that('a response after the time the other trial is stopped is too late', {
+
+  lstn <- make_listener(
+    milestone(name = 'after_fa', when = at(trial = 'T1', when = 'fa')),
+    ## triggered after T1 is stopped at month 10
+    milestone(name = 'm20', when = calendarTime(time = 20),
+              action = function(trial) cancel_milestone(trial, name = 'after_fa'))
+  )
+
+  expect_error(run(stopping_t1(), list(make_t2(), lstn)),
+               'Milestone(s) <after_fa> of trial <T2> can never be triggered',
+               fixed = TRUE)
+
+})
+
+test_that('no response is needed for a milestone that can still be triggered', {
+
+  ## the other condition combined by | can be met
+  ctl <- run(stopping_t1(),
+             waiting_t2(after_fa = at(trial = 'T1', when = 'fa') |
+                          calendarTime(time = 40)))
+  expect_equal(t2_times(ctl), c(5, 40, 20, 50))
+
+  ## combined by &, the milestone can never be triggered
+  expect_error(
+    run(stopping_t1(),
+        waiting_t2(after_fa = at(trial = 'T1', when = 'fa') &
+                     calendarTime(time = 5))),
+    'Milestone(s) <after_fa> of trial <T2> can never be triggered',
+    fixed = TRUE)
+
+  ## neither of the conditions combined by | can be met because of T1
+  err <- tryCatch(
+    run(stopping_t1(),
+        waiting_t2(after_fa = at(trial = 'T1', when = 'fa') |
+                     at(trial = 'T1', when = enrollment(n = 150)))),
+    error = function(e) conditionMessage(e))
+  expect_match(err, paste0('Milestone <after_fa> waits for milestone <fa> of trial <T1>, ',
+                           'which is not triggered as trial <T1> is stopped at milestone <ia>, ',
+                           'and for a condition in trial <T1>, which is not met when ',
+                           'trial <T1> is stopped at milestone <ia>'),
+               fixed = TRUE)
+
+})
+
+test_that('a condition on a stopped trial is not met after the trial is stopped', {
+
+  ## T1 enrolls 10 per month and is stopped at month 10
+  t2 <- function(...) list(make_t2(), make_listener(
+    milestone(name = 'n80', when = at(trial = 'T1', when = enrollment(n = 80))),
+    milestone(name = 'n150', when = at(trial = 'T1', when = enrollment(n = 150))),
+    milestone(name = 'either', when = at(trial = 'T1', when = enrollment(n = 150)) |
+                calendarTime(time = 40)),
+    ...
+  ))
+
+  err <- tryCatch(run(stopping_t1(), t2()), error = function(e) conditionMessage(e))
+  expect_match(err, paste0('Milestone <n150> waits for a condition in trial <T1>, ',
+                           'which is not met when trial <T1> is stopped at milestone <ia>'),
+               fixed = TRUE)
+  expect_match(err, 'at(trial = \'T1\', when = \'ia\')', fixed = TRUE)
+
+  ctl <- run(stopping_t1(), t2(
+    milestone(name = 'at_ia', when = at(trial = 'T1', when = 'ia'),
+              action = function(trial) cancel_milestone(trial, name = 'n150'))))
+  out2 <- ctl$T2$get_output()
+
+  expect_equal(out2[['milestone_time_<n80>']], 8)
+  expect_equal(out2[['milestone_time_<n150>']], Inf)
+  expect_equal(out2[['milestone_time_<either>']], 40)
+
+})
+
+test_that('trials waiting for a cancelled milestone should respond in turn', {
+
+  make_t3 <- function() {
+    tr <- trial(name = 'T3', n_patients = 50, seed = 3, silent = TRUE,
+                enroller = StaggeredRecruiter,
+                accrual_rate = data.frame(end_time = Inf, piecewise_rate = 5))
+    tr$add_arms(sample_ratio = 1, make_arm('a', .05))
+    tr
+  }
+
+  ## <c> of T3 waits for <b> of T2, which waits for <fa> of T1. T2 responds
+  ## to the stop of T1 at <r2>, T3 responds to T2 at <r3> if t3_respond is
+  ## given
+  pairs <- function(t2_respond, t3_respond = NULL) {
+    lstn3 <- make_listener(
+      milestone(name = 'c', when = at(trial = 'T2', when = 'b')),
+      milestone(name = 'c2', when = calendarTime(time = 45)))
+    if(!is.null(t3_respond)){
+      lstn3$add_milestones(
+        milestone(name = 'r3', when = at(trial = 'T2', when = 'r2'),
+                  action = t3_respond))
+    }
+    list(
+      list(make_t3(), lstn3),
+      list(make_t2(), make_listener(
+        milestone(name = 'b', when = at(trial = 'T1', when = 'fa')),
+        milestone(name = 'r2', when = at(trial = 'T1', when = 'ia'),
+                  action = t2_respond))),
+      stopping_t1()
+    )
+  }
+
+  cancel_b <- function(trial) cancel_milestone(trial, name = 'b')
+  cancel_c <- function(trial) cancel_milestone(trial, name = 'c')
+
+  ## whatever the order of trials in sync()
+  orders <- list(1:3, c(1, 3, 2), c(2, 1, 3), c(2, 3, 1), c(3, 1, 2), 3:1)
+  for(idx in orders){
+
+    ## T3 does not respond to the milestone cancelled in T2
+    err <- tryCatch(do.call(run, pairs(cancel_b)[idx]),
+                    error = function(e) conditionMessage(e))
+    expect_match(err, 'Milestone(s) <c> of trial <T3> can never be triggered',
+                 fixed = TRUE)
+    expect_match(err, paste0('Milestone <c> waits for milestone <b> of trial <T2>, ',
+                             'which is cancelled at milestone <r2>'),
+                 fixed = TRUE)
+    expect_match(err, 'at(trial = \'T2\', when = \'r2\')', fixed = TRUE)
+
+    ## T3 responds
+    ctl <- do.call(run, pairs(cancel_b, cancel_c)[idx])
+    expect_equal(ctl$T2$get_output()[['milestone_time_<b>']], Inf)
+    expect_equal(ctl$T3$get_output()[['milestone_time_<c>']], Inf)
+    expect_equal(ctl$T3$get_output()[['milestone_time_<r3>']], 10)
+    expect_equal(ctl$T3$get_output()[['milestone_time_<c2>']], 45)
+
+    ## T2 stops instead of cancelling the milestone
+    err <- tryCatch(do.call(run, pairs(function(trial) stop_trial(trial))[idx]),
+                    error = function(e) conditionMessage(e))
+    expect_match(err, paste0('Milestone <c> waits for milestone <b> of trial <T2>, ',
+                             'which is not triggered as trial <T2> is stopped at milestone <r2>'),
+                 fixed = TRUE)
+  }
+
+})
+
+test_that('all milestones of a trial that can never be triggered are reported', {
+
+  lstn <- make_listener(
+    milestone(name = 'x', when = at(trial = 'T1', when = 'fa')),
+    milestone(name = 'y', when = at(trial = 'T1', when = 'fa') &
+                calendarTime(time = 35)),
+    milestone(name = 'z', when = calendarTime(time = 40))
+  )
+  err <- tryCatch(run(stopping_t1(), list(make_t2(), lstn)),
+                  error = function(e) conditionMessage(e))
+
+  expect_match(err, 'Milestone(s) <x, y> of trial <T2> can never be triggered',
+               fixed = TRUE)
+  expect_match(err, 'Milestone <x> waits for milestone <fa> of trial <T1>', fixed = TRUE)
+  expect_match(err, 'Milestone <y> waits for milestone <fa> of trial <T1>', fixed = TRUE)
+  expect_match(err, 'cancel_milestone() for milestone(s) <x, y>', fixed = TRUE)
+  expect_match(err, 'not triggered yet: <x, y, z>', fixed = TRUE)
+
+})
+
+test_that('a milestone that cannot be reached on its own data is still an error', {
+
+  ## not because of another trial
+  pair2 <- waiting_t2(
+    respond = function(trial) cancel_milestone(trial, name = 'after_fa'))
+  pair2[[2]]$add_milestones(
+    milestone(name = 'never', when = eventNumber(endpoint = 'os', n = 1000)))
+  expect_error(run(stopping_t1(), pair2),
+               'Check your triggering condition for the milestone <never>')
+
+  ## the other condition combined by | cannot be met on its own data
+  expect_error(
+    run(stopping_t1(),
+        waiting_t2(after_fa = at(trial = 'T1', when = 'fa') |
+                     eventNumber(endpoint = 'os', n = 1000))),
+    'Check your triggering condition for the milestone <after_fa>')
+
+  ## a condition that cannot be met in a trial that is not stopped
+  pair2 <- list(make_t2(), make_listener(
+    milestone(name = 'never', when = at(trial = 'T1', when = enrollment(n = 1000)))
+  ))
+  expect_error(run(stopping_t1(stop_it = FALSE), pair2),
+               'Check your triggering condition for the milestone <never>')
+
+})
+
+test_that('a response is needed only in replicates where the other trial is stopped', {
+
+  ## T1 is stopped in some replicates only
+  pair1 <- list(make_t1(seed = NULL), make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10),
+              action = function(trial) {
+                futile <- runif(1) < .5
+                trial$save(value = futile, name = 'futile')
+                trial$save_custom_data(value = futile, name = 'futile')
+                if(futile) stop_trial(trial)
+              }),
+    milestone(name = 'fa', when = calendarTime(time = 30))
+  ))
+  pair2 <- list(make_t2(seed = NULL), make_listener(
+    milestone(name = 'after_fa', when = at(trial = 'T1', when = 'fa')),
+    milestone(name = 'at_ia', when = at(trial = 'T1', when = 'ia'),
+              action = function(trial) {
+                if(trial$get_custom_data(name = 'futile', from = 'T1')){
+                  cancel_milestone(trial, name = 'after_fa')
+                }
+              })
+  ))
+  set.seed(3)
+  ctl <- run(pair1, pair2, n = 20)
+
+  futile <- ctl$T1$get_output()$futile
+  expect_true(any(futile) && any(!futile))
+  expect_equal(ctl$T2$get_output()[['milestone_time_<after_fa>']],
+               ifelse(futile, Inf, 30))
+
+  res <- summarizeMilestoneTime(ctl$T2$get_output())
+  expect_equal(res$triggered[res$milestone == 'after_fa'], mean(!futile))
+
+})
+
 test_that('at() works on parallel workers', {
 
   skip_if(Sys.getenv("R_COVR") == "true",

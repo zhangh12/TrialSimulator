@@ -28,6 +28,11 @@
 #' characteristics with and without the rule can be computed from the same
 #' simulation.
 #'
+#' When trials are run together by \code{sync()}, only \code{trial} is
+#' stopped. A milestone of another trial that waits for it through
+#' \code{at()} can then never be triggered, which is an error unless that
+#' trial responds to it. See \code{?at}.
+#'
 #' To stop enrollment only, while enrolled patients are still followed and
 #' later milestones are triggered, use \code{resize()}.
 #'

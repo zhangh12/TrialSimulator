@@ -77,7 +77,81 @@ AtCondition <- R6::R6Class(
           self$when, peer$trial)$time)
       }
 
-      as.numeric(self$when$get_trigger_time(peer$trial))
+      time <- as.numeric(self$when$get_trigger_time(peer$trial))
+
+      ## nothing happens in a trial after it is stopped, although its data
+      ## are generated beyond that time
+      if(private_of(peer$trial)$is_stopped() &&
+         time > peer$trial$get_current_time()){
+        return(Inf)
+      }
+
+      time
+    },
+
+    get_vain_waits = function(trial){
+
+      peer <- tryCatch(private$get_peer(trial), error = function(e) NULL)
+      if(is.null(peer)){
+        return(list())
+      }
+
+      peer_private <- private_of(peer$trial)
+
+      ## a trial that is stopped stays at the milestone where it is stopped
+      stopped_at <- NULL
+      if(peer_private$is_stopped()){
+        stopped_at <- peer_private$get_current_milestone()
+      }
+
+      if(is.character(self$when)){
+        probe <- tryCatch(
+          private_of(peer$listener)$probe_milestone(self$when, peer$trial),
+          error = function(e) NULL)
+        if(is.null(probe) || probe$triggered){
+          return(list())
+        }
+
+        what <- paste0('milestone <', self$when, '> of trial <',
+                       self$trial_name, '>')
+
+        if(!is.null(probe$cancelled_at)){
+          return(list(list(
+            what = what,
+            why = paste0('which is cancelled at milestone <',
+                         probe$cancelled_at, '>'),
+            respond_at = c(trial = self$trial_name,
+                           when = probe$cancelled_at))))
+        }
+
+        if(!is.null(stopped_at)){
+          return(list(list(
+            what = what,
+            why = paste0('which is not triggered as trial <',
+                         self$trial_name, '> is stopped at milestone <',
+                         stopped_at, '>'),
+            respond_at = c(trial = self$trial_name, when = stopped_at))))
+        }
+
+        return(list())
+      }
+
+      if(is.null(stopped_at)){
+        return(self$when$get_vain_waits(peer$trial))
+      }
+
+      time <- tryCatch(
+        suppressWarnings(as.numeric(self$when$get_trigger_time(peer$trial))),
+        error = function(e) NA_real_)
+      if(is.na(time) || time <= peer$trial$get_current_time()){
+        return(list())
+      }
+
+      list(list(
+        what = paste0('a condition in trial <', self$trial_name, '>'),
+        why = paste0('which is not met when trial <', self$trial_name,
+                     '> is stopped at milestone <', stopped_at, '>'),
+        respond_at = c(trial = self$trial_name, when = stopped_at)))
     },
 
     is_waiting = function(trial){

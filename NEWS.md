@@ -3,7 +3,7 @@
 ## Updates
 
 - New function `sync()` runs trials of several controllers together on the same calendar time, e.g., `sync(controller(trial1, listener1), controller(trial2, listener2))$run(n = 1000)`. Milestones of all trials are triggered in the order of time, and outputs stay in the controllers. Parallel execution is supported.
-- New condition `at()` triggers a milestone of a trial based on another trial in `sync()`: when a milestone of that trial is triggered, e.g., `at('T1', 'interim')`, or when a condition is met in that trial, e.g., `at('T1', enrollment(n = 300))`.
+- New condition `at()` triggers a milestone of a trial based on another trial in `sync()`: when a milestone of that trial is triggered, e.g., `at('T1', 'interim')`, or when a condition is met in that trial, e.g., `at('T1', enrollment(n = 300))`. A trial should update or cancel a milestone waiting for a trial that is stopped by `stop_trial()` when that trial is stopped, otherwise the simulation stops with an error.
 - `get_custom_data()` and `get()` have a new argument `from` to read custom data saved by another trial in `sync()`, e.g., a decision made at its interim analysis.
 - New function `cancel_milestone()` cancels milestones that are not triggered yet within an action function. Their time is saved as `Inf`.
 - `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
