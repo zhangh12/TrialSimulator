@@ -61,6 +61,13 @@ ConditionCombiner <- R6::R6Class(
       do.call(c, waits)
     },
 
+    get_awaited_milestones = function(){
+      do.call(c, lapply(self$conditions,
+                        function(condition){
+                          condition$get_awaited_milestones()
+                        }))
+    },
+
     validate = function(trial){
       for(condition in self$conditions){
         condition$validate(trial)

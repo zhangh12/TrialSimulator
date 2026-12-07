@@ -95,9 +95,7 @@ Syncs <- R6::R6Class(
         ## The earliest milestone is triggered. Among trials due at the
         ## same time, a milestone that waits for a milestone of another
         ## trial (see at()) goes after it; then the order of controllers in
-        ## sync() decides. order() puts NA last. If no milestone can be
-        ## reached (Inf), triggering the picked one raises the error with
-        ## its own diagnostic.
+        ## sync() decides. order() puts NA last.
         i <- order(times, waiting)[1]
 
         ## A milestone can wait for something in another trial that will
@@ -107,6 +105,13 @@ Syncs <- R6::R6Class(
         ## that chance once the clock is about to move on.
         if(times[i] > clock){
           private$check_vain_waits(next_ones)
+        }
+
+        ## No milestone can be reached. It is reported here if milestones
+        ## wait for each other; otherwise triggering the picked one raises
+        ## the error with its own diagnostic.
+        if(is.infinite(times[i])){
+          private$check_circular_waits()
         }
 
         private_of(private$listeners[[i]])$trigger_next(private$trials[[i]])
@@ -168,10 +173,6 @@ Syncs <- R6::R6Class(
         pending <- names(
           private_of(private$listeners[[i]])$get_pending_milestones())
 
-        seeds <- vapply(private$trials,
-                        function(trial) trial$get_output('seed'),
-                        numeric(1))
-
         stop('Milestone(s) ', milestones, ' of trial <', trial_name,
              '> can never be triggered. \n',
              waits,
@@ -183,15 +184,92 @@ Syncs <- R6::R6Class(
              'Milestone(s) of trial <', trial_name,
              '> that are not triggered yet: <',
              paste0(pending, collapse = ', '), '>. \n\n',
-             'To fully replicate the issue in debugging, set ',
-             paste0('seed = <', seeds, '> in trial <', names(seeds), '>',
-                    collapse = ', '),
-             ', and create the trials one after another in this order ',
-             '(trial() followed by add_arms()). ',
+             private$get_seed_hint(),
              call. = FALSE)
       }
 
       invisible(NULL)
+    },
+
+    ## @description
+    ## stop with an error if milestones that are not triggered yet wait for
+    ## each other through at(), e.g., milestone <a> of a trial waits for
+    ## milestone <b> of another trial, which waits for milestone <a>. None
+    ## of them can be triggered. It is called when no milestone can be
+    ## reached, see run_().
+    check_circular_waits = function(){
+
+      label <- function(trial_name, milestone_name){
+        paste0('milestone <', milestone_name, '> of trial <', trial_name, '>')
+      }
+
+      ## milestones that every pending milestone waits for
+      awaited <- list()
+      for(trial_name in names(private$trials)){
+        ## no milestone is triggered in a trial that is stopped
+        if(private_of(private$trials[[trial_name]])$is_stopped()){
+          next
+        }
+        pending <-
+          private_of(private$listeners[[trial_name]])$get_pending_milestones()
+        for(milestone_name in names(pending)){
+          waits <- private_of(pending[[milestone_name]])$get_condition()$
+            get_awaited_milestones()
+          awaited[[label(trial_name, milestone_name)]] <- unique(vapply(
+            waits,
+            function(wait) label(wait[['trial']], wait[['milestone']]),
+            character(1)))
+        }
+      }
+
+      ## follow what a milestone waits for until a milestone is met again
+      cleared <- character(0)
+      find_circle <- function(milestone, path){
+        if(milestone %in% path){
+          return(c(path[match(milestone, path):length(path)], milestone))
+        }
+        if(milestone %in% cleared){
+          return(NULL)
+        }
+        for(awaited_one in intersect(awaited[[milestone]], names(awaited))){
+          circle <- find_circle(awaited_one, c(path, milestone))
+          if(!is.null(circle)){
+            return(circle)
+          }
+        }
+        cleared <<- c(cleared, milestone)
+        NULL
+      }
+
+      for(milestone in names(awaited)){
+        circle <- find_circle(milestone, character(0))
+        if(is.null(circle)){
+          next
+        }
+
+        n <- length(circle)
+        stop('Milestone(s) can never be triggered as they wait for each ',
+             'other through at(): \n',
+             paste0(circle[-n], ' waits for ', circle[-1], collapse = ', \n'),
+             '. \n\n',
+             private$get_seed_hint(),
+             call. = FALSE)
+      }
+
+      invisible(NULL)
+    },
+
+    ## @description
+    ## return a sentence telling how to replicate the current replicate.
+    get_seed_hint = function(){
+      seeds <- vapply(private$trials,
+                      function(trial) trial$get_output('seed'),
+                      numeric(1))
+      paste0('To fully replicate the issue in debugging, set ',
+             paste0('seed = <', seeds, '> in trial <', names(seeds), '>',
+                    collapse = ', '),
+             ', and create the trials one after another in this order ',
+             '(trial() followed by add_arms()). ')
     },
 
     ## @description

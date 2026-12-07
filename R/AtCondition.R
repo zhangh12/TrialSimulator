@@ -154,6 +154,15 @@ AtCondition <- R6::R6Class(
         respond_at = c(trial = self$trial_name, when = stopped_at)))
     },
 
+    get_awaited_milestones = function(){
+
+      if(is.character(self$when)){
+        return(list(c(trial = self$trial_name, milestone = self$when)))
+      }
+
+      self$when$get_awaited_milestones()
+    },
+
     is_waiting = function(trial){
 
       if(!is.character(self$when)){

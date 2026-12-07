@@ -299,12 +299,78 @@ test_that('misuse of at() is reported', {
   expect_error(ctl$run(n = 1, plot_event = FALSE, silent = TRUE),
                'trial <T2> is run alone')
 
-  ## milestones waiting for each other
+})
+
+test_that('milestones waiting for each other are reported', {
+
+  t1_pair <- function(...) list(make_t1(), make_listener(...))
+  t2_pair <- function(...) list(make_t2(), make_listener(...))
+
+  ## two milestones
+  err <- expect_error(
+    run(t1_pair(milestone(name = 'a', when = at(trial = 'T2', when = 'b'))),
+        t2_pair(milestone(name = 'b', when = at(trial = 'T1', when = 'a')))),
+    'wait for each other through at()', fixed = TRUE)
+  expect_match(
+    conditionMessage(err),
+    'milestone <a> of trial <T1> waits for milestone <b> of trial <T2>',
+    fixed = TRUE)
+  expect_match(
+    conditionMessage(err),
+    'milestone <b> of trial <T2> waits for milestone <a> of trial <T1>',
+    fixed = TRUE)
+  expect_match(conditionMessage(err), 'seed = <1> in trial <T1>', fixed = TRUE)
+
+  ## a milestone waiting for itself
   expect_error(
-    run(list(make_t1(), make_listener(
-          milestone(name = 'a', when = at('T2', 'b')))),
-        list(make_t2(), make_listener(
-          milestone(name = 'b', when = at('T1', 'a'))))),
+    run(t1_pair(milestone(name = 'a', when = at(trial = 'T1', when = 'a'))),
+        t2_pair(milestone(name = 'b', when = calendarTime(time = 5)))),
+    'milestone <a> of trial <T1> waits for milestone <a> of trial <T1>',
+    fixed = TRUE)
+
+  ## milestones not in the circle are triggered first, and those waiting
+  ## for the circle are not reported as part of it
+  t1 <- make_t1()
+  ctl1 <- controller(t1, make_listener(
+    milestone(name = 'ia', when = calendarTime(time = 10)),
+    milestone(name = 'a', when = at(trial = 'T2', when = 'b') &
+                calendarTime(time = 12)),
+    milestone(name = 'later', when = at(trial = 'T1', when = 'a'))))
+  ctl2 <- controller(make_t2(), make_listener(
+    milestone(name = 'b', when = at(trial = 'T1', when = 'a'))))
+  err <- expect_error(
+    sync(ctl1, ctl2)$run(n = 1, plot_event = FALSE, silent = TRUE),
+    'wait for each other through at()', fixed = TRUE)
+  expect_no_match(conditionMessage(err), '<later>', fixed = TRUE)
+  expect_equal(unname(t1$get_milestone_time()), 10)
+
+  ## a circle made by update_milestone()
+  move_fa <- function(trial){
+    update_milestone(trial, name = 'fa', when = at(trial = 'T2', when = 'b'))
+  }
+  expect_error(
+    run(t1_pair(milestone(name = 'ia', when = calendarTime(time = 10),
+                          action = move_fa),
+                milestone(name = 'fa', when = calendarTime(time = 30))),
+        t2_pair(milestone(name = 'b', when = at(trial = 'T1', when = 'fa')))),
+    'milestone <fa> of trial <T1> waits for milestone <b> of trial <T2>',
+    fixed = TRUE)
+
+  ## not an error if a milestone has another way to be triggered
+  ctls <- run(
+    t1_pair(milestone(name = 'a', when = at(trial = 'T2', when = 'b') &
+                        calendarTime(time = 3))),
+    t2_pair(milestone(name = 'b', when = at(trial = 'T1', when = 'a') |
+                        calendarTime(time = 5))))
+  expect_equal(ctls$T1$get_output()[['milestone_time_<a>']], 5)
+  expect_equal(ctls$T2$get_output()[['milestone_time_<b>']], 5)
+
+  ## a milestone that cannot be reached for another reason is reported as
+  ## before
+  expect_error(
+    run(t1_pair(milestone(name = 'a',
+                          when = eventNumber(endpoint = 'os', n = 1e6))),
+        t2_pair(milestone(name = 'b', when = at(trial = 'T1', when = 'a')))),
     'Check your triggering condition')
 
 })

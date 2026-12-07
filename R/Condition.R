@@ -31,6 +31,14 @@ Condition <- R6::R6Class(
       list()
     },
 
+    ## return milestones of trials that the condition waits for, i.e.,
+    ## those given by name to at(), each a character vector of
+    ## \code{trial} and \code{milestone}. They are used to find
+    ## milestones waiting for each other, see Syncs$check_circular_waits().
+    get_awaited_milestones = function(){
+      list()
+    },
+
     ## check a condition against the trial before a replicate starts, to
     ## fail early on what would otherwise be found when its milestone is
     ## triggered. Nothing to check by default.
