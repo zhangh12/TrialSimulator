@@ -248,8 +248,16 @@ Listeners <- R6::R6Class(
         return(list(time = Inf, triggered = FALSE))
       }
 
-      list(time = private_of(milestone)$probe_trigger_time(trial)$time,
-           triggered = FALSE)
+      ## the trigger time is reused if next_milestone() has computed it on
+      ## the current state of the trial
+      probe <- private$probed[[name]]
+      if(is.null(probe) ||
+         !identical(private_of(trial)$get_condition_state(),
+                    private$probed_on)){
+        probe <- private_of(milestone)$probe_trigger_time(trial)
+      }
+
+      list(time = probe$time, triggered = FALSE)
     },
 
     ## @description
