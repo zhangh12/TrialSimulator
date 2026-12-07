@@ -242,6 +242,66 @@ test_that('milestones waiting on each other in a chain go in order', {
 
 })
 
+test_that('a combined condition waits for a milestone of another trial only if it is met when that milestone is triggered', {
+
+  note <- function(x) function(trial) seen <<- c(seen, x)
+
+  ## Order of the action functions. Trial T2 is given first to sync(). Its
+  ## milestone <A> has the condition under test and is registered before
+  ## its milestone <B>, which is triggered at month 5. Milestone <m> of
+  ## trial T1 is triggered at time t.
+  order_of <- function(when, t){
+    seen <<- NULL
+    run(
+      list(make_t2(), make_listener(
+        milestone(name = 'A', when = when, action = note('A')),
+        milestone(name = 'B', when = calendarTime(time = 5),
+                  action = note('B')))),
+      list(make_t1(), make_listener(
+        milestone(name = 'm', when = calendarTime(time = t),
+                  action = note('m'))))
+    )
+    seen
+  }
+  seen <- NULL
+
+  ## met by the calendar time before <m> is triggered: <A> does not wait,
+  ## and goes before <B> as it is registered first
+  expect_identical(
+    order_of(at(trial = 'T1', when = 'm') | calendarTime(time = 5), t = 10),
+    c('A', 'B', 'm'))
+
+  ## met when <m> is triggered: <A> waits for <m>
+  expect_identical(
+    order_of(at(trial = 'T1', when = 'm') | calendarTime(time = 9), t = 5),
+    c('B', 'm', 'A'))
+
+  ## met by the calendar time when <m> is triggered at the same time: <A>
+  ## still waits for <m>
+  expect_identical(
+    order_of(at(trial = 'T1', when = 'm') | calendarTime(time = 5), t = 5),
+    c('B', 'm', 'A'))
+  expect_identical(
+    order_of(at(trial = 'T1', when = 'm') & calendarTime(time = 5), t = 5),
+    c('B', 'm', 'A'))
+
+  ## <m> is triggered earlier, so that there is nothing to wait for
+  expect_identical(
+    order_of(at(trial = 'T1', when = 'm') & calendarTime(time = 5), t = 3),
+    c('m', 'A', 'B'))
+
+  ## nested conditions
+  expect_identical(
+    order_of((at(trial = 'T1', when = 'm') & calendarTime(time = 2)) |
+               calendarTime(time = 5), t = 10),
+    c('A', 'B', 'm'))
+  expect_identical(
+    order_of((at(trial = 'T1', when = 'm') | calendarTime(time = 5)) &
+               calendarTime(time = 4), t = 10),
+    c('A', 'B', 'm'))
+
+})
+
 test_that('the order of milestones across trials is random between replicates', {
 
   ## T2 reacts to the interim of T1, which is event driven

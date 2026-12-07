@@ -42,9 +42,32 @@ ConditionCombiner <- R6::R6Class(
     },
 
     is_waiting = function(trial){
-      any(vapply(self$conditions,
-                 function(condition) condition$is_waiting(trial),
-                 logical(1)))
+
+      waiting <- vapply(self$conditions,
+                        function(condition) condition$is_waiting(trial),
+                        logical(1))
+
+      if(!any(waiting) || all(waiting)){
+        return(any(waiting))
+      }
+
+      ## The combined condition is met at the time of some of its
+      ## conditions, the earliest (|) or the latest (&) of them. It waits
+      ## only if one of those waits, e.g., at() | calendarTime() does not
+      ## wait when it is met by the calendar time first.
+      times <- vapply(
+        self$conditions,
+        function(condition){
+          time <- tryCatch(
+            suppressWarnings(as.numeric(condition$get_trigger_time(trial))),
+            error = function(e) Inf)
+          if(length(time) != 1 || is.na(time)) Inf else time
+        },
+        numeric(1))
+
+      time <- if(self$operation == 'and') max(times) else min(times)
+
+      any(waiting[times == time])
     },
 
     get_vain_waits = function(trial){
