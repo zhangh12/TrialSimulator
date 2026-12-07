@@ -10,6 +10,7 @@
 ## Bug fixes
 
 - The warning about a data snapshot without any event or readout is now raised whenever it applies. It used to be raised only if no enrolled patient had been followed.
+- Messages and errors of `stop_trial()`, `update_milestone()`, `stop_followup()` and `update_accrual_rate()` now name the milestone whose action function calls them when milestones are triggered at the same time. They used to name the first of those milestones.
 
 # TrialSimulator 1.40.0
 

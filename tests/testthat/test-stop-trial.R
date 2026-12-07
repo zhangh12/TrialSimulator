@@ -178,3 +178,36 @@ test_that('stop_trial() reports what is skipped', {
   expect_length(grep('<lpi, final> are not triggered', msg), 1)
 
 })
+
+test_that('the milestone being triggered is named when milestones are due at the same time', {
+
+  ## <a> and <b> are triggered at the same time, <a> first; the action
+  ## function of <b> is the one calling stop_trial() and update_milestone()
+  run_b <- function(b_action) {
+    tr <- suppressMessages(make_trial(silent = FALSE))
+    lstn <- listener(silent = TRUE)
+    lstn$add_milestones(
+      milestone(name = 'a', when = calendarTime(time = 10)),
+      milestone(name = 'b', when = calendarTime(time = 10), action = b_action),
+      milestone(name = 'c', when = calendarTime(time = 20))
+    )
+    lstn$mute(FALSE)
+    controller(tr, lstn)$run(n = 1, plot_event = FALSE, silent = FALSE)
+  }
+
+  msg <- NULL
+  withCallingHandlers(
+    run_b(function(trial) stop_trial(trial)),
+    message = function(m) {
+      msg <<- c(msg, conditionMessage(m))
+      invokeRestart('muffleMessage')
+    })
+  expect_length(grep('Trial is stopped at milestone <b>', msg), 1)
+
+  expect_error(
+    suppressMessages(run_b(function(trial) {
+      update_milestone(trial, name = 'unknown', when = calendarTime(time = 30))
+    })),
+    'cannot be modified in milestone <b>')
+
+})

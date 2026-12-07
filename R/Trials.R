@@ -918,7 +918,7 @@ Trials <- R6::R6Class(
       if(missing(additional_followup)){
         stop('additional_followup in stop_followup() must be specified: 0 to ',
              'stop follow-up at milestone <',
-             names(milestone_time)[which.max(milestone_time)],
+             private$get_current_milestone(),
              '>, or a positive value to grant extra follow-up time beyond it. ')
       }
 
@@ -933,7 +933,7 @@ Trials <- R6::R6Class(
         stop('additional_followup in stop_followup() cannot be negative. <',
              additional_followup, '> is invalid. Use 0 to stop ',
              'follow-up at milestone <',
-             names(milestone_time)[which.max(milestone_time)],
+             private$get_current_milestone(),
              '>, or a positive value to grant extra follow-up time beyond it. ')
       }
 
@@ -1030,7 +1030,7 @@ Trials <- R6::R6Class(
         error = function(e){
           stop('Invalid accrual_rate passed to update_accrual_rate() at ',
                'milestone <',
-               names(milestone_time)[which.max(milestone_time)],
+               private$get_current_milestone(),
                '>. Note that its end_time is measured from the current ',
                'milestone, not from the start of the trial. ',
                'The actual error is:\n', conditionMessage(e),
@@ -1090,7 +1090,7 @@ Trials <- R6::R6Class(
 
       if(!private$silent){
         message('Trial is stopped at milestone <',
-                names(milestone_time)[which.max(milestone_time)],
+                private$get_current_milestone(),
                 '>, time = <', self$get_current_time(), '>. ')
       }
 
@@ -1180,7 +1180,7 @@ Trials <- R6::R6Class(
              ## the milestone whose action function scheduled this request;
              ## carried along so that errors raised when the update is
              ## applied can name their origin
-             requested_by = names(milestone_time)[which.max(milestone_time)])
+             requested_by = private$get_current_milestone())
 
       if(!private$silent){
         message('An update to milestone <', name, '> is scheduled and will ',
@@ -3756,6 +3756,15 @@ Trials <- R6::R6Class(
                          function(peer) private_of(peer)$is_stopped(),
                          logical(1))
       )
+    },
+
+    ## @description
+    ## return the name of the milestone triggered most recently, i.e., the
+    ## one whose action function is being executed when it is called
+    ## within an action function. Milestones triggered at the same time
+    ## are told apart by the order in which they are triggered.
+    get_current_milestone = function(){
+      tail(names(private$milestone_time), 1)
     },
 
     ## @description
