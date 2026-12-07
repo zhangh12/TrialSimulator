@@ -48,6 +48,8 @@
 #' \item \code{$update_milestone()} update the trigger condition and/or the
 #' action of a not-yet-triggered milestone. The update takes effect right
 #' after the current action function returns.
+#' \item \code{$cancel_milestone()} cancel not-yet-triggered milestone(s),
+#' which are then not triggered. Their time is saved as \code{Inf}.
 #' }
 #'
 #' \strong{Methods callable within action functions.} In addition to the
@@ -1186,6 +1188,57 @@ Trials <- R6::R6Class(
         message('An update to milestone <', name, '> is scheduled and will ',
                 'be applied right after the current action function ',
                 'returns. ')
+      }
+
+      invisible(NULL)
+    },
+
+    #' @description
+    #' cancel not-yet-triggered milestone(s) at a milestone. A cancelled
+    #' milestone is not triggered in the current simulation replicate: its
+    #' action function is not executed, and its time is saved as \code{Inf}
+    #' in the output. Other milestones are not affected. To cancel all
+    #' milestones that are not triggered yet, use \code{$stop_trial()}
+    #' instead.
+    #'
+    #' The cancellation is not applied immediately: it is queued and takes
+    #' effect right after the current action function returns, before the
+    #' next milestone is evaluated. A cancelled milestone cannot be updated
+    #' by \code{$update_milestone()} afterwards. Between simulation
+    #' replicates the milestone is restored, so every replicate starts from
+    #' the original design.
+    #'
+    #' Note that this function should only be called within action functions.
+    #' Calling it before any milestone has been triggered is an error.
+    #' @param name character. Name(s) of milestone(s) to be cancelled. They
+    #' must be registered with the listener and not yet triggered. A name
+    #' given more than once is an error.
+    cancel_milestone = function(name){
+
+      if(length(self$get_milestone_time()) == 0){
+        stop('cancel_milestone() can only be called within an action ',
+             'function of a milestone, i.e., after at least one milestone ',
+             'has been triggered. ')
+      }
+
+      if(!is.character(name) || length(name) == 0 || anyNA(name)){
+        stop('name in cancel_milestone() must be a character vector, ',
+             'the name(s) of registered milestone(s). ')
+      }
+
+      ## likely a typo of another name
+      if(anyDuplicated(name) > 0){
+        stop('Milestone(s) <',
+             paste0(unique(name[duplicated(name)]), collapse = ', '),
+             '> are given more than once in name of cancel_milestone(). ')
+      }
+
+      ## queued and applied by the listener right after the current action
+      ## function returns, like requests of update_milestone()
+      for(milestone_name in name){
+        private$milestone_update_queue[[length(private$milestone_update_queue) + 1]] <-
+          list(name = milestone_name, cancel = TRUE,
+               requested_by = private$get_current_milestone())
       }
 
       invisible(NULL)
@@ -3682,10 +3735,11 @@ Trials <- R6::R6Class(
     #' @description
     #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
     #'
-    #' return and clear the queue of milestone update requests scheduled by
-    #' \code{update_milestone()} within the current action function. It is
-    #' called by the listener right after each action function returns, to
-    #' apply the requested updates to its registered milestones.
+    #' return and clear the queue of requests scheduled by
+    #' \code{update_milestone()} and \code{cancel_milestone()} within the
+    #' current action function. It is called by the listener right after
+    #' each action function returns, to apply the requests to its
+    #' registered milestones.
     pop_milestone_updates = function(){
       requests <- private$milestone_update_queue
       private$milestone_update_queue <- list()
@@ -3777,9 +3831,9 @@ Trials <- R6::R6Class(
 
     ## @description
     ## record that milestones are not triggered because the trial is
-    ## stopped: their time is saved as \code{Inf} in the output. They are not
-    ## added to \code{get_milestone_time()}, which holds triggered
-    ## milestones only.
+    ## stopped or they are cancelled: their time is saved as \code{Inf} in
+    ## the output. They are not added to \code{get_milestone_time()}, which
+    ## holds triggered milestones only.
     ## @param milestone_names character vector. Names of milestones.
     save_untriggered_milestones = function(milestone_names){
       for(milestone_name in milestone_names){
@@ -3825,10 +3879,11 @@ Trials <- R6::R6Class(
     ## the milestone's action executes, and cleared between replicates.
     sample_ratio_at_milestone = list(),
 
-    ## requests queued by Trials$update_milestone() within an action
-    ## function; consumed by Listeners$monitor() right after the action
-    ## returns. A plain data field, so it is covered by make_snapshot()
-    ## and cleared by reset() automatically.
+    ## requests queued by Trials$update_milestone() and
+    ## Trials$cancel_milestone() within an action function; consumed by
+    ## the listener right after the action returns. A plain data field,
+    ## so it is covered by make_snapshot() and cleared by reset()
+    ## automatically.
     milestone_update_queue = list(),
 
     ## TRUE once stop_trial() is called in the current replicate

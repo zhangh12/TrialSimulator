@@ -490,6 +490,9 @@ Adaptations that are currently supported are summarized below:
 |                          |                                                        | event number, or switch its triggering condition,       |
 |                          |                                                        | when conditional power at an interim is low             |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
+| Cancel a milestone       | `trial$cancel_milestone()`                             | skip an analysis that is no longer needed after a       |
+|                          |                                                        | decision made at an earlier milestone                   |
++--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 | Stop a trial             | `trial$stop_trial()`                                   | binding futility or efficacy stop; later milestones     |
 |                          |                                                        | are not triggered                                       |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+

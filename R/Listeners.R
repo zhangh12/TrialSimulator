@@ -41,8 +41,8 @@ Listeners <- R6::R6Class(
 
     ## @description
     ## return the milestone to be triggered next, i.e., the one with the
-    ## earliest trigger time among those not triggered yet, in a list with
-    ## its trigger time. \code{NULL} if all milestones have been triggered.
+    ## earliest trigger time among those neither triggered nor cancelled,
+    ## in a list with its trigger time. \code{NULL} if none is left.
     ##
     ## Trigger times are computed once and reused as long as the trial is
     ## not altered by an action (see Trials$get_condition_state()) and the
@@ -58,8 +58,7 @@ Listeners <- R6::R6Class(
     ## @param trial a \code{Trial} object.
     next_milestone = function(trial){
 
-      pending <- Filter(function(milestone) !milestone$get_trigger_status(),
-                        private$milestones)
+      pending <- private$get_pending_milestones()
 
       if(length(pending) == 0){
         return(NULL)
@@ -141,10 +140,10 @@ Listeners <- R6::R6Class(
     ## return the time of the milestone to be triggered next, in a list of
     ## \code{time} and \code{waiting}. \code{time} is \code{Inf} if no
     ## remaining milestone can be reached; \code{NA} if there is nothing
-    ## to trigger, i.e., all milestones have been triggered or the trial is
-    ## stopped. \code{waiting} is \code{TRUE} if that milestone waits for
-    ## a milestone of another trial that is not triggered yet, see
-    ## \code{at()}.
+    ## to trigger, i.e., all milestones have been triggered or cancelled,
+    ## or the trial is stopped. \code{waiting} is \code{TRUE} if that
+    ## milestone waits for a milestone of another trial that is not
+    ## triggered yet, see \code{at()}.
     ## @param trial a \code{Trial} object.
     next_trigger_time = function(trial){
 
@@ -166,7 +165,8 @@ Listeners <- R6::R6Class(
     ## trial. It serves conditions created by \code{at()} in other trials.
     ## @param name character. Name of a milestone.
     ## @param trial a \code{Trial} object, the trial this listener monitors.
-    ## @return a list of \code{time} and \code{triggered}.
+    ## @return a list of \code{time} and \code{triggered}. \code{time} is
+    ## \code{Inf} for a milestone that is cancelled.
     probe_milestone = function(name, trial){
 
       milestone <- private$milestones[[name]]
@@ -181,12 +181,17 @@ Listeners <- R6::R6Class(
                     triggered = TRUE))
       }
 
+      if(private_of(milestone)$is_cancelled()){
+        return(list(time = Inf, triggered = FALSE))
+      }
+
       list(time = private_of(milestone)$probe_trigger_time(trial)$time,
            triggered = FALSE)
     },
 
     ## @description
-    ## return triggering conditions in effect of all milestones.
+    ## return triggering conditions in effect of all milestones;
+    ## \code{NULL} for a milestone that is cancelled.
     get_conditions = function(){
       lapply(private$milestones,
              function(milestone) private_of(milestone)$get_condition())
@@ -238,8 +243,9 @@ Listeners <- R6::R6Class(
         {
           milestone$trigger_milestone(trial, next_one$time)
 
-          ## apply milestone updates requested by the action just executed
-          ## through Trials$update_milestone(). The trial object serves as
+          ## apply milestone updates and cancellations requested by the
+          ## action just executed through Trials$update_milestone() and
+          ## Trials$cancel_milestone(). The trial object serves as
           ## the mailbox between the action function (which can only reach
           ## the trial) and this listener (which owns the milestones):
           ## requests are queued during the action and consumed here,
@@ -247,20 +253,45 @@ Listeners <- R6::R6Class(
           ## so an update to the very next milestone is already in effect
           ## when it is evaluated.
           for(request in trial$pop_milestone_updates()){
+            cancel <- isTRUE(request$cancel)
             target <- private$milestones[[request$name]]
             if(is.null(target)){
               stop('Milestone <', request$name,
                    '> is not registered with the trial and thus cannot ',
-                   'be modified in milestone <', request$requested_by,
+                   'be ', if(cancel) 'cancelled' else 'modified',
+                   ' in milestone <', request$requested_by,
                    '>. Registered milestone(s): <',
                    paste0(names(private$milestones), collapse = ', '),
                    '>. ')
             }
             if(target$get_trigger_status()){
-              stop('update_milestone() called in the action function of ',
+              stop(if(cancel) 'cancel_milestone' else 'update_milestone',
+                   '() called in the action function of ',
                    'milestone <', request$requested_by, '>: milestone <',
                    request$name,
-                   '> has already been triggered and cannot be updated. ')
+                   '> has already been triggered and cannot be ',
+                   if(cancel) 'cancelled' else 'updated', '. ')
+            }
+            if(private_of(target)$is_cancelled()){
+              ## cancelling a milestone again changes nothing
+              if(cancel){
+                next
+              }
+              stop('update_milestone() called in the action function of ',
+                   'milestone <', request$requested_by, '>: milestone <',
+                   request$name, '> is cancelled and cannot be updated. ')
+            }
+            if(cancel){
+              private_of(target)$cancel(at = request$requested_by)
+              private$probed[[request$name]] <- NULL
+              private_of(trial)$save_untriggered_milestones(request$name)
+
+              if(!private$silent){
+                message('Milestone <', request$name, '> is cancelled at ',
+                        'milestone <', request$requested_by,
+                        '> and will not be triggered. ')
+              }
+              next
             }
             if(!is.null(request$when)){
               target$set_trigger_condition(request$when)
@@ -276,9 +307,7 @@ Listeners <- R6::R6Class(
           ## remaining milestones are not triggered, and their time is
           ## recorded as Inf.
           if(private_of(trial)$is_stopped()){
-            untriggered <- names(Filter(
-              function(milestone) !milestone$get_trigger_status(),
-              private$milestones))
+            untriggered <- names(private$get_pending_milestones())
             private_of(trial)$save_untriggered_milestones(untriggered)
 
             if(!private$silent && length(untriggered) > 0){
@@ -321,6 +350,13 @@ Listeners <- R6::R6Class(
       )
 
       TRUE
+    },
+
+    ## @description
+    ## return milestones that are neither triggered nor cancelled
+    get_pending_milestones = function(){
+      Filter(function(milestone) private_of(milestone)$is_pending(),
+             private$milestones)
     },
 
     ## @description

@@ -68,8 +68,12 @@ Milestones <- R6::R6Class(
     },
 
     ## @description
-    ## return the trigger condition in effect.
+    ## return the trigger condition in effect; \code{NULL} if the
+    ## milestone is cancelled.
     get_condition = function(){
+      if(!is.null(private$cancelled_at)){
+        return(NULL)
+      }
       private$get_trigger_condition()
     },
 
@@ -83,8 +87,34 @@ Milestones <- R6::R6Class(
                       error = function(e) FALSE))
     },
 
+    ## @description
+    ## cancel the milestone in the current replicate: it will not be
+    ## triggered. See \code{Trials$cancel_milestone()}.
+    ## @param at character. Name of the milestone whose action function
+    ## cancels it.
+    cancel = function(at){
+      private$cancelled_at <- at
+      invisible(NULL)
+    },
+
+    ## @description
+    ## \code{TRUE} if the milestone is cancelled in the current replicate.
+    is_cancelled = function(){
+      !is.null(private$cancelled_at)
+    },
+
+    ## @description
+    ## \code{TRUE} if the milestone is neither triggered nor cancelled.
+    is_pending = function(){
+      !private$triggered && is.null(private$cancelled_at)
+    },
+
     ## TRUE while probe_trigger_time() is running
     probing = FALSE,
+
+    ## name of the milestone whose action function cancels this milestone
+    ## in the current replicate; NULL if it is not cancelled. See cancel()
+    cancelled_at = NULL,
 
     name = NULL,
     type = NULL,
@@ -303,6 +333,7 @@ Milestones <- R6::R6Class(
     #' design.
     reset = function(){
       private$triggered <- FALSE
+      private$cancelled_at <- NULL
 
       ## restore the as-designed trigger condition and action fixed at
       ## construction; for a milestone that was never updated in-run this

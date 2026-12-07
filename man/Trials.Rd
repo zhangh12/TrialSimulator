@@ -56,6 +56,8 @@ re-planned and re-randomized under the new schedule.
 \item \code{$update_milestone()} update the trigger condition and/or the
 action of a not-yet-triggered milestone. The update takes effect right
 after the current action function returns.
+\item \code{$cancel_milestone()} cancel not-yet-triggered milestone(s),
+which are then not triggered. Their time is saved as \code{Inf}.
 }
 
 \strong{Methods callable within action functions.} In addition to the
@@ -272,6 +274,7 @@ tr$eventNumberReestimationFromConditionalPower(
 \item \href{#method-Trials-update_accrual_rate}{\code{Trials$update_accrual_rate()}}
 \item \href{#method-Trials-stop_trial}{\code{Trials$stop_trial()}}
 \item \href{#method-Trials-update_milestone}{\code{Trials$update_milestone()}}
+\item \href{#method-Trials-cancel_milestone}{\code{Trials$cancel_milestone()}}
 \item \href{#method-Trials-get_locked_data}{\code{Trials$get_locked_data()}}
 \item \href{#method-Trials-save}{\code{Trials$save()}}
 \item \href{#method-Trials-get_output}{\code{Trials$get_output()}}
@@ -776,6 +779,40 @@ triggering condition is left unchanged.}
 allowed when \code{action} is provided.
 The new action is executed with exactly the arguments supplied
 here: fixed arguments of the previous action are never carried over.}
+}
+\if{html}{\out{</div>}}
+}
+}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Trials-cancel_milestone"></a>}}
+\if{latex}{\out{\hypertarget{method-Trials-cancel_milestone}{}}}
+\subsection{Method \code{cancel_milestone()}}{
+cancel not-yet-triggered milestone(s) at a milestone. A cancelled
+milestone is not triggered in the current simulation replicate: its
+action function is not executed, and its time is saved as \code{Inf}
+in the output. Other milestones are not affected. To cancel all
+milestones that are not triggered yet, use \code{$stop_trial()}
+instead.
+
+The cancellation is not applied immediately: it is queued and takes
+effect right after the current action function returns, before the
+next milestone is evaluated. A cancelled milestone cannot be updated
+by \code{$update_milestone()} afterwards. Between simulation
+replicates the milestone is restored, so every replicate starts from
+the original design.
+
+Note that this function should only be called within action functions.
+Calling it before any milestone has been triggered is an error.
+\subsection{Usage}{
+\if{html}{\out{<div class="r">}}\preformatted{Trials$cancel_milestone(name)}\if{html}{\out{</div>}}
+}
+
+\subsection{Arguments}{
+\if{html}{\out{<div class="arguments">}}
+\describe{
+\item{\code{name}}{character. Name(s) of milestone(s) to be cancelled. They
+must be registered with the listener and not yet triggered. A name
+given more than once is an error.}
 }
 \if{html}{\out{</div>}}
 }
@@ -1914,10 +1951,11 @@ run-twice guard and simulate from a dirty state.
 \subsection{Method \code{pop_milestone_updates()}}{
 \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
 
-return and clear the queue of milestone update requests scheduled by
-\code{update_milestone()} within the current action function. It is
-called by the listener right after each action function returns, to
-apply the requested updates to its registered milestones.
+return and clear the queue of requests scheduled by
+\code{update_milestone()} and \code{cancel_milestone()} within the
+current action function. It is called by the listener right after
+each action function returns, to apply the requests to its
+registered milestones.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Trials$pop_milestone_updates()}\if{html}{\out{</div>}}
 }
