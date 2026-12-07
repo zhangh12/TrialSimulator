@@ -128,7 +128,8 @@ test_that('cancelled milestones are restored between replicates', {
   expect_true(all(out[['milestone_time_<d>']] == 20))
 
   res <- summarizeMilestoneTime(out)
-  expect_equal(res$triggered[res$milestone == 'c'], mean(!out$skip))
+  expect_equal(res[['triggered (%)']][res$milestone == 'c'],
+               100 * mean(!out$skip))
 
 })
 

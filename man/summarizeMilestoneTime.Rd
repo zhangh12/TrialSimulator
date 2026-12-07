@@ -20,8 +20,8 @@ milestone. It comes with a \code{plot} method for visualization.
 
 A milestone is not triggered in a replicate stopped by
 \code{stop_trial()} before it, in which case its time is \code{Inf}.
-Column \code{triggered} is the proportion of replicates in which the
-milestone is triggered. Columns \code{mean}, \code{median} and
+Column \code{triggered (\%)} is the percentage of replicates in which
+the milestone is triggered. Columns \code{mean}, \code{median} and
 \code{sd} summarize its time in those replicates only, and \code{n} is
 their number.
 }

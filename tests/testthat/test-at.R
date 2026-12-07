@@ -800,7 +800,8 @@ test_that('a response is needed only in replicates where the other trial is stop
                ifelse(futile, Inf, 30))
 
   res <- summarizeMilestoneTime(ctl$T2$get_output())
-  expect_equal(res$triggered[res$milestone == 'after_fa'], mean(!futile))
+  expect_equal(res[['triggered (%)']][res$milestone == 'after_fa'],
+               100 * mean(!futile))
 
 })
 

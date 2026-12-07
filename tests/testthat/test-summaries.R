@@ -21,9 +21,9 @@ test_that("summarizeMilestoneTime summarizes matching columns", {
   res <- summarizeMilestoneTime(output)
   expect_s3_class(res, "milestone_time_summary")
   expect_equal(sort(res$milestone), sort(c("interim", "final")))
-  expect_named(res, c("milestone", "mean", "median", "sd", "n", "triggered"))
+  expect_named(res, c("milestone", "mean", "median", "sd", "n", "triggered (%)"))
   expect_true(all(res$n == 10))
-  expect_true(all(res$triggered == 1))
+  expect_true(all(res[['triggered (%)']] == 100))
   expect_equal(res$mean[res$milestone == "interim"],
                mean(output$`milestone_time_<interim>`))
 
@@ -64,7 +64,7 @@ test_that("summarizeMilestoneTime handles milestones that are not triggered", {
 
   res <- summarizeMilestoneTime(output)
 
-  expect_equal(res$triggered, c(1, .5, 0))
+  expect_equal(res[['triggered (%)']], c(100, 50, 0))
   expect_equal(res$n, c(4, 2, 0))
   expect_equal(res$mean, c(13, 32, NA))
   expect_equal(res$median, c(13, 32, NA))
@@ -73,7 +73,7 @@ test_that("summarizeMilestoneTime handles milestones that are not triggered", {
   ## missing values are not replicates
   output[['milestone_time_<final>']][1] <- NA
   res <- summarizeMilestoneTime(output)
-  expect_equal(res$triggered[2], 1 / 3)
+  expect_equal(res[['triggered (%)']][2], 100 / 3)
   expect_equal(res$n[2], 1)
 
   pdf(NULL); on.exit(dev.off())

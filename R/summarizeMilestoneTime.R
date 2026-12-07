@@ -14,8 +14,8 @@
 #'
 #' A milestone is not triggered in a replicate stopped by
 #' \code{stop_trial()} before it, in which case its time is \code{Inf}.
-#' Column \code{triggered} is the proportion of replicates in which the
-#' milestone is triggered. Columns \code{mean}, \code{median} and
+#' Column \code{triggered (\%)} is the percentage of replicates in which
+#' the milestone is triggered. Columns \code{mean}, \code{median} and
 #' \code{sd} summarize its time in those replicates only, and \code{n} is
 #' their number.
 #'
@@ -94,7 +94,8 @@ summarizeMilestoneTime <- function(output){
                     median = if(length(triggered) > 0) median(triggered) else NA_real_,
                     sd = sd(triggered),
                     n = length(triggered),
-                    triggered = length(triggered) / length(vals)
+                    `triggered (%)` = 100 * length(triggered) / length(vals),
+                    check.names = FALSE
                   )
                 }) %>%
     bind_rows()
@@ -113,7 +114,7 @@ summarizeMilestoneTime <- function(output){
 #'
 #' @return no return value, called to display a boxplot of milestone
 #' triggering times. Replicates in which a milestone is not triggered are
-#' excluded for that milestone, and the proportion of replicates in which
+#' excluded for that milestone, and the percentage of replicates in which
 #' it is triggered is shown in its label if lower than 100\%. Long labels
 #' are wrapped at spaces.
 #'
@@ -134,11 +135,11 @@ plot.milestone_time_summary <- function(x, ...){
            character(1), USE.NAMES = FALSE)
   }
 
+  triggered <- x[['triggered (%)']]
   labels <- setNames(
-    ifelse(!is.na(x$triggered) & x$triggered < 1,
+    ifelse(!is.na(triggered) & triggered < 100,
            paste0(wrap(x$milestone), '\n',
-                  wrap(paste0('(triggered: ',
-                              round(100 * x$triggered, 1), '%)'))),
+                  wrap(paste0('(triggered: ', round(triggered, 1), '%)'))),
            wrap(x$milestone)),
     x$milestone
   )

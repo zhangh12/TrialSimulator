@@ -7,6 +7,7 @@
 - `get_custom_data()` and `get()` have a new argument `from` to read custom data saved by another trial in `sync()`, e.g., a decision made at its interim analysis.
 - New function `cancel_milestone()` cancels milestones that are not triggered yet within an action function. Their time is saved as `Inf`.
 - New vignette [Simulating More Than One Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
+- Column `triggered` of `summarizeMilestoneTime()` is renamed `triggered (%)`, and is now the percentage of replicates in which a milestone is triggered.
 - `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
 
 ## Bug fixes
