@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,17 +51,10 @@
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
-    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
-  </ul>
-</li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-talks">
-<li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -86,7 +79,7 @@
       <img src="../logo.svg" class="logo" alt=""><h1>Condition System for Triggering Milestones in a Trial</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/main/vignettes/conditionSystem.Rmd" class="external-link"><code>vignettes/conditionSystem.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/vignettes/conditionSystem.Rmd" class="external-link"><code>vignettes/conditionSystem.Rmd</code></a></small>
       <div class="d-none name"><code>conditionSystem.Rmd</code></div>
     </div>
 
@@ -121,10 +114,6 @@ minimum number of observed events for a given endpoint before triggering
 a milestone This condition can apply to specific arms or the entire
 trial.</p></li>
 </ul>
-<p>A fourth function, <code>at(trial, when)</code>, triggers a milestone
-of a trial based on another trial when more than one trial is simulated
-together. See the vignette <a href="https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html">Simulating
-More Than One Trial</a>.</p>
 <p>The following sections illustrate various ways to define milestone
 triggers using these functions, which could be passed to the argument
 <code>when</code> of <code><a href="../reference/milestone.html">milestone()</a></code>.</p>
@@ -194,83 +183,6 @@ minimum of 3 weeks of treatment<a class="anchor" aria-label="anchor" href="#at-l
 <span><span class="co">#&gt; Combined Condition (or):</span></span>
 <span><span class="co">#&gt;     Number of events (os) &gt;= 320 in all arms in a trial. </span></span>
 <span><span class="co">#&gt;     Number of events (pfs) &gt;= 480 in all arms in a trial.</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="combining-conditions">Combining conditions<a class="anchor" aria-label="anchor" href="#combining-conditions"></a>
-</h2>
-<p>Conditions are combined with <code>&amp;</code> and <code>|</code>.
-The result is a condition as well, so it can be combined further.</p>
-<ul>
-<li>
-<code>A | B</code> is met when either of the two conditions is met,
-i.e., at the earlier of the two times.</li>
-<li>
-<code>A &amp; B</code> is met when both conditions are met, i.e., at
-the later of the two times.</li>
-<li>If <code>&amp;</code> and <code>|</code> are mixed without
-parentheses, <code>&amp;</code> is applied first, as in R:
-<code>A | B &amp; C</code> is the same as <code>A | (B &amp; C)</code>.
-Parentheses make the order explicit, and are recommended.</li>
-</ul>
-<p>For example, suppose that in a simulated trial, condition
-<code>A</code> is met at month 10, <code>B</code> at month 18, and
-<code>C</code> at month 12.</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Condition</th>
-<th align="left">Met at month</th>
-<th align="left">Why</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><code>A | B</code></td>
-<td align="left">10</td>
-<td align="left">the earlier of 10 and 18</td>
-</tr>
-<tr class="even">
-<td align="left"><code>A &amp; B</code></td>
-<td align="left">18</td>
-<td align="left">the later of 10 and 18</td>
-</tr>
-<tr class="odd">
-<td align="left"><code>A | B &amp; C</code></td>
-<td align="left">10</td>
-<td align="left">
-<code>B &amp; C</code> is met at month 18; the earlier
-of 10 and 18</td>
-</tr>
-<tr class="even">
-<td align="left"><code>(A | B) &amp; C</code></td>
-<td align="left">12</td>
-<td align="left">
-<code>A | B</code> is met at month 10; the later of 10
-and 12</td>
-</tr>
-</tbody>
-</table>
-<p>A combined condition can be used wherever a condition is expected: in
-<code>when</code> of <code><a href="../reference/milestone.html">milestone()</a></code>, and in <code>when</code>
-of <code><a href="../reference/update_milestone.html">update_milestone()</a></code>, which changes the condition of a
-milestone that is not triggered yet within an action function.</p>
-<p>Conditions created by <code><a href="../reference/at.html">at()</a></code> are combined in the same way.
-See the vignette <a href="https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html">Simulating
-More Than One Trial</a> for examples.</p>
-</div>
-<div class="section level2">
-<h2 id="order-of-milestones">Order of milestones<a class="anchor" aria-label="anchor" href="#order-of-milestones"></a>
-</h2>
-<p>Milestones are triggered in the order of time, whatever the order in
-which they are registered with <code>listener$add_milestones()</code>.
-The order is determined as the trial goes, so it can differ between
-simulation replicates, e.g., a milestone at a fixed calendar time can
-come before or after an event-driven interim analysis. Milestones
-triggered at the same time are executed in the order of
-registration.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

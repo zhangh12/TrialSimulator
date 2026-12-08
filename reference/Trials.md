@@ -6,7 +6,8 @@ Public methods in this R6 class are used in developing this package.
 Thus, we have to export the whole R6 class which exposures all public
 methods. However, only the public methods in the sections below are
 useful to end users, and users are encouraged to restrict themselves to
-them.
+them. The remaining public methods are internal machinery of the package
+and should not be called directly (see the last section).
 
 **Adaptation methods.** The following methods adapt an ongoing trial and
 should be called within action functions of milestones. Each of them has
@@ -57,9 +58,6 @@ a user-friendly wrapper of the same name, e.g., `resize(trial, ...)` for
 - `$update_milestone()` update the trigger condition and/or the action
   of a not-yet-triggered milestone. The update takes effect right after
   the current action function returns.
-
-- `$cancel_milestone()` cancel not-yet-triggered milestone(s), which are
-  then not triggered. Their time is saved as `Inf`.
 
 **Methods callable within action functions.** In addition to the
 adaptation methods above, users can call the following methods within
@@ -143,6 +141,19 @@ Statistical testing:
   adaptation methods above, it belongs to the setup stage of a trial and
   must not be called within action functions.
 
+**Internal machinery.** The remaining public methods (`$lock_data()`,
+`$get_data_lock_time_by_calendar_time()`,
+`$get_data_lock_time_by_event_number()`,
+`$get_data_lock_time_by_enrollment()`, `$has_arm()`, `$event_plot()`,
+`$mute()`, `$tidy_output()`, `$reset()`, `$make_arms_snapshot()`,
+`$has_been_run()` and `$pop_milestone_updates()`) are public only
+because they are invoked on a trial object by other components of the
+package (milestones, listeners, controllers and triggering conditions),
+which R6 cannot grant through private members. Users should not call
+them directly. Note that `$save()` and `$get_output()` are invoked by
+those components too, but they are part of the user-facing API above at
+the same time.
+
 ## Value
 
 an `R6Class` generator object; use
@@ -171,11 +182,7 @@ to create a trial.
 
 - [`Trials$update_accrual_rate()`](#method-Trials-update_accrual_rate)
 
-- [`Trials$stop_trial()`](#method-Trials-stop_trial)
-
 - [`Trials$update_milestone()`](#method-Trials-update_milestone)
-
-- [`Trials$cancel_milestone()`](#method-Trials-cancel_milestone)
 
 - [`Trials$get_locked_data()`](#method-Trials-get_locked_data)
 
@@ -210,6 +217,30 @@ to create a trial.
 - [`Trials$eventNumberReestimationFromConditionalPower()`](#method-Trials-eventNumberReestimationFromConditionalPower)
 
 - [`Trials$add_regimen()`](#method-Trials-add_regimen)
+
+- [`Trials$lock_data()`](#method-Trials-lock_data)
+
+- [`Trials$get_data_lock_time_by_calendar_time()`](#method-Trials-get_data_lock_time_by_calendar_time)
+
+- [`Trials$get_data_lock_time_by_event_number()`](#method-Trials-get_data_lock_time_by_event_number)
+
+- [`Trials$get_data_lock_time_by_enrollment()`](#method-Trials-get_data_lock_time_by_enrollment)
+
+- [`Trials$has_arm()`](#method-Trials-has_arm)
+
+- [`Trials$event_plot()`](#method-Trials-event_plot)
+
+- [`Trials$mute()`](#method-Trials-mute)
+
+- [`Trials$tidy_output()`](#method-Trials-tidy_output)
+
+- [`Trials$reset()`](#method-Trials-reset)
+
+- [`Trials$make_arms_snapshot()`](#method-Trials-make_arms_snapshot)
+
+- [`Trials$has_been_run()`](#method-Trials-has_been_run)
+
+- [`Trials$pop_milestone_updates()`](#method-Trials-pop_milestone_updates)
 
 - [`Trials$print()`](#method-Trials-print)
 
@@ -311,21 +342,11 @@ initialize a trial
 
 ### Method [`resize()`](https://zhangh12.github.io/TrialSimulator/reference/resize.md)
 
-change the maximum sample size of a trial. This function is used to
-update the sample size adaptively, e.g., after sample size reassessment,
-or to stop enrollment while enrolled patients are still followed. Note
-that this function should be called within action functions.
-
-The sample size can be increased, or decreased to no less than the
-number of patients enrolled by the current milestone. Setting it to that
-number, e.g., `nrow(trial$get_locked_data(milestone_name))`, stops
-enrollment.
-
-Added patients are enrolled after the current milestone, at the accrual
-rate planned for that time. To use another rate, call
-[`update_accrual_rate()`](https://zhangh12.github.io/TrialSimulator/reference/update_accrual_rate.md)
-in the same action function; the order of the two calls does not affect
-enrollment times.
+resize a trial with a greater sample size. This function is used to
+update the maximum sample size adaptively after sample size
+reassessment. Note that this function should be called within action
+functions. It is users' responsibility to ensure it and `TrialSimulator`
+has no way to track this.
 
 #### Usage
 
@@ -650,24 +671,6 @@ Calling it before any milestone has been triggered is an error.
 
 ------------------------------------------------------------------------
 
-### Method [`stop_trial()`](https://zhangh12.github.io/TrialSimulator/reference/stop_trial.md)
-
-stop a trial at the current milestone. Milestones that are not yet
-triggered will not be triggered: their action functions are not
-executed, and their time is saved as `Inf` in the output. The rest of
-the current action function is still executed.
-
-Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error. See
-[`?stop_trial`](https://zhangh12.github.io/TrialSimulator/reference/stop_trial.md)
-for its implications on summarizing simulation results.
-
-#### Usage
-
-    Trials$stop_trial()
-
-------------------------------------------------------------------------
-
 ### Method [`update_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/update_milestone.md)
 
 update the trigger condition and/or the action of a not-yet-triggered
@@ -688,11 +691,10 @@ replicate starts from the original design. A milestone that has already
 been triggered cannot be updated.
 
 Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error.
-Milestones are triggered in the order of time, so an update can change
-the order in which the remaining milestones are triggered. An updated
-triggering condition that is met before the current milestone stops the
-simulation with an error.
+Calling it before any milestone has been triggered is an error. Also
+note that milestones must trigger in their registration order: an
+updated triggering condition that makes a later-registered milestone
+fire before an earlier one stops the simulation with an error.
 
 #### Usage
 
@@ -710,9 +712,8 @@ simulation with an error.
   (optional) new triggering condition, an object returned by
   [`calendarTime()`](https://zhangh12.github.io/TrialSimulator/reference/calendarTime.md),
   [`enrollment()`](https://zhangh12.github.io/TrialSimulator/reference/enrollment.md),
-  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md),
-  [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) or
-  their combinations using `&` and `|`. If `NULL`, the triggering
+  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md)
+  or their combinations using `&` and `|`. If `NULL`, the triggering
   condition is left unchanged.
 
 - `action`:
@@ -727,38 +728,6 @@ simulation with an error.
   `action` is provided. The new action is executed with exactly the
   arguments supplied here: fixed arguments of the previous action are
   never carried over.
-
-------------------------------------------------------------------------
-
-### Method [`cancel_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/cancel_milestone.md)
-
-cancel not-yet-triggered milestone(s) at a milestone. A cancelled
-milestone is not triggered in the current simulation replicate: its
-action function is not executed, and its time is saved as `Inf` in the
-output. Other milestones are not affected. To cancel all milestones that
-are not triggered yet, use `$stop_trial()` instead.
-
-The cancellation is not applied immediately: it is queued and takes
-effect right after the current action function returns, before the next
-milestone is evaluated. A cancelled milestone cannot be updated by
-`$update_milestone()` afterwards. Between simulation replicates the
-milestone is restored, so every replicate starts from the original
-design.
-
-Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error.
-
-#### Usage
-
-    Trials$cancel_milestone(name)
-
-#### Arguments
-
-- `name`:
-
-  character. Name(s) of milestone(s) to be cancelled. They must be
-  registered with the listener and not yet triggered. A name given more
-  than once is an error.
 
 ------------------------------------------------------------------------
 
@@ -935,27 +904,13 @@ return custom data saved by calling `Trials$save_custom_data()` or
 
 #### Usage
 
-    Trials$get_custom_data(name, from = NULL)
+    Trials$get_custom_data(name)
 
 #### Arguments
 
 - `name`:
 
   character. Name of custom data to be accessed.
-
-- `from`:
-
-  character. Name of another trial run together by
-  [`sync()`](https://zhangh12.github.io/TrialSimulator/reference/sync.md),
-  to read custom data saved by that trial, e.g., a decision made at its
-  interim analysis. `NULL` (default) for this trial. Custom data of
-  another trial can be read but not altered: R6 objects and
-  `data.table`s, also when nested in lists, are returned as copies, as
-  in `get_global_data()`; a plain environment is not copied, and should
-  not be modified. To read what a milestone of another trial saves as
-  soon as it is saved, trigger the milestone reading it by
-  `at(from, milestone_name)`; see
-  [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md).
 
 ------------------------------------------------------------------------
 
@@ -965,20 +920,13 @@ alias of function `get_custom_data` to make it short and cool.
 
 #### Usage
 
-    Trials$get(name, from = NULL)
+    Trials$get(name)
 
 #### Arguments
 
 - `name`:
 
   character. Name of custom data to be accessed.
-
-- `from`:
-
-  character. Name of another trial run together by
-  [`sync()`](https://zhangh12.github.io/TrialSimulator/reference/sync.md),
-  to read custom data saved by that trial. `NULL` (default) for this
-  trial. See `get_custom_data()`.
 
 ------------------------------------------------------------------------
 
@@ -1652,6 +1600,294 @@ not isolated.
 
   an object created by
   [`regimen()`](https://zhangh12.github.io/TrialSimulator/reference/regimen.md).
+
+------------------------------------------------------------------------
+
+### Method `lock_data()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+lock data at specific calendar time. For time-to-event endpoints, their
+event indicator `*_event` should be updated accordingly. Locked data
+should be stored separately. DO NOT OVERWRITE/UPDATE
+private\$trial_data! which can lose actual time-to-event information.
+For example, a patient may be censored at the first data lock. However,
+he may have event being observed in a later data lock.
+
+#### Usage
+
+    Trials$lock_data(at_calendar_time, milestone_name)
+
+#### Arguments
+
+- `at_calendar_time`:
+
+  time point to lock trial data
+
+- `milestone_name`:
+
+  assign milestone name as the name of locked data for future reference.
+
+------------------------------------------------------------------------
+
+### Method `get_data_lock_time_by_calendar_time()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+given the calendar time to lock the data, return it with event counts of
+each of the endpoints.
+
+#### Usage
+
+    Trials$get_data_lock_time_by_calendar_time(calendar_time)
+
+#### Arguments
+
+- `calendar_time`:
+
+  numeric. Calendar time to lock the data
+
+#### Returns
+
+data lock time
+
+------------------------------------------------------------------------
+
+### Method `get_data_lock_time_by_event_number()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+given a set of endpoints and target number of events, determine the data
+lock time for a milestone (futility, interim, final, etc.). This
+function does not change trial object (e.g. rolling back not yet
+randomized patients after the found data lock time).
+
+#### Usage
+
+    Trials$get_data_lock_time_by_event_number(
+      endpoints,
+      arms,
+      target_n_events,
+      type = c("all", "any"),
+      ...
+    )
+
+#### Arguments
+
+- `endpoints`:
+
+  character vector. Data lock time is determined by a set of endpoints.
+
+- `arms`:
+
+  a vector of arms' name on which number of events will be counted. If
+  `NULL`, arms in the trial when this function is called. Otherwise,
+  every name must be an arm ever added to the trial (an error
+  otherwise), and arms removed before this call are counted as
+  specified, with a warning unless the trial is silent.
+
+- `target_n_events`:
+
+  target number of events for each of the `endpoints`.
+
+- `type`:
+
+  `all` if all target number of events are reached. `any` if the any
+  target number of events is reached.
+
+- `...`:
+
+  subset conditions compatible with
+  [`dplyr::filter`](https://dplyr.tidyverse.org/reference/filter.html).
+  Number Time of milestone is based on event counts on the subset of
+  trial data.
+
+#### Returns
+
+data lock time
+
+------------------------------------------------------------------------
+
+### Method `get_data_lock_time_by_enrollment()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+given a target number of enrolled patients, determine the data lock time
+for a milestone (futility, interim, final, etc.). This function does not
+change trial object (e.g. rolling back not yet randomized patients after
+the found data lock time). It is similar to
+get_data_lock_time_by_event_number but only focus on patient_id.
+
+#### Usage
+
+    Trials$get_data_lock_time_by_enrollment(
+      arms,
+      target_n_patients,
+      min_treatment_duration,
+      ...
+    )
+
+#### Arguments
+
+- `arms`:
+
+  a vector of arms' name on which number of patients will be counted. If
+  `NULL`, arms in the trial when this function is called. Otherwise,
+  every name must be an arm ever added to the trial (an error
+  otherwise), and arms removed before this call are counted as
+  specified, with a warning unless the trial is silent.
+
+- `target_n_patients`:
+
+  target number of enrolled patients.
+
+- `min_treatment_duration`:
+
+  numeric. Zero or positive value. minimum treatment duration of
+  enrolled patients. If 0, it looks for triggering time based on number
+  of enrolled patients in population specified by `...` and `arms`. If
+  positive, it means that milestone is triggered when a specific number
+  of enrolled patients have received treatment for at least
+  `min_treatment_duration` duration. It is users' responsibility to
+  assure that the unit of `min_treatment_duration` are consistent with
+  readout of non-tte endpoints, dropout time, and calendar time of
+  milestones.
+
+- `...`:
+
+  subset conditions compatible with
+  [`dplyr::filter`](https://dplyr.tidyverse.org/reference/filter.html).
+  Number Time of milestone is based on event counts on the subset of
+  trial data.
+
+#### Returns
+
+data lock time
+
+------------------------------------------------------------------------
+
+### Method `has_arm()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+check if the trial has any arm. Return `TRUE` or `FALSE`.
+
+#### Usage
+
+    Trials$has_arm()
+
+------------------------------------------------------------------------
+
+### Method `event_plot()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+plot of cumulative number of events/samples over calendar time.
+
+#### Usage
+
+    Trials$event_plot()
+
+------------------------------------------------------------------------
+
+### Method `mute()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+mute all messages (not including warnings)
+
+#### Usage
+
+    Trials$mute(silent)
+
+#### Arguments
+
+- `silent`:
+
+  logical.
+
+------------------------------------------------------------------------
+
+### Method `tidy_output()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+control whether the per-arm event count table is saved in trial output
+at every milestone. It is set by `controller$run()` through its argument
+`tidy`.
+
+#### Usage
+
+    Trials$tidy_output(tidy)
+
+#### Arguments
+
+- `tidy`:
+
+  logical. If `TRUE`, the per-arm event count table (output column
+  `n_events_<milestone>_<arms>`) is not saved in trial output; the
+  per-endpoint totals and milestone times are still saved. The table
+  remains available in the attributes of locked data, so `event_plot()`
+  is unaffected.
+
+------------------------------------------------------------------------
+
+### Method `reset()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+reset a trial to its snapshot taken before it was executed. Seed will be
+reassigned with a new one. Enrollment time are re-generated. If the
+trial already have arms when this function is called, they are added
+back to recruit patients again.
+
+#### Usage
+
+    Trials$reset()
+
+------------------------------------------------------------------------
+
+### Method `make_arms_snapshot()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+make a snapshot of arms
+
+#### Usage
+
+    Trials$make_arms_snapshot()
+
+------------------------------------------------------------------------
+
+### Method `has_been_run()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+report whether the trial has left its as-designed state, i.e., at least
+one replicate has been (partially) executed on it. The controller
+refuses to start `run()` on such a trial: wrapping an already-run trial
+in a new controller would otherwise bypass the run-twice guard and
+simulate from a dirty state.
+
+#### Usage
+
+    Trials$has_been_run()
+
+------------------------------------------------------------------------
+
+### Method `pop_milestone_updates()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+return and clear the queue of milestone update requests scheduled by
+[`update_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/update_milestone.md)
+within the current action function. It is called by the listener right
+after each action function returns, to apply the requested updates to
+its registered milestones.
+
+#### Usage
+
+    Trials$pop_milestone_updates()
 
 ------------------------------------------------------------------------
 

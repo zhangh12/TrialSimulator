@@ -17,6 +17,13 @@ exploratory purpose only. They appear in examples and vignettes to help
 users understand how this class works, but they are not needed at all in
 formal simulation once users know how to use this package.
 
+**Internal machinery.** The remaining public methods (`$get_name()`,
+`$get_endpoints_name()`, `$has_endpoint()` and
+`$update_endpoint_generator()`) are public only because they are invoked
+on an arm object by other components of the package (trials), which R6
+cannot grant through private members. Users should not call them
+directly.
+
 ## Value
 
 an `R6Class` generator object; use
@@ -31,7 +38,15 @@ create an arm.
 
 - [`Arms$add_endpoints()`](#method-Arms-add_endpoints)
 
+- [`Arms$get_name()`](#method-Arms-get_name)
+
+- [`Arms$has_endpoint()`](#method-Arms-has_endpoint)
+
 - [`Arms$get_endpoints()`](#method-Arms-get_endpoints)
+
+- [`Arms$get_endpoints_name()`](#method-Arms-get_endpoints_name)
+
+- [`Arms$update_endpoint_generator()`](#method-Arms-update_endpoint_generator)
 
 - [`Arms$generate_data()`](#method-Arms-generate_data)
 
@@ -101,6 +116,30 @@ add one or multiple endpoints to the arm.
 
 ------------------------------------------------------------------------
 
+### Method `get_name()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+return name of arm.
+
+#### Usage
+
+    Arms$get_name()
+
+------------------------------------------------------------------------
+
+### Method `has_endpoint()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+check if the arm has any endpoint. Return `TRUE` or `FALSE`.
+
+#### Usage
+
+    Arms$has_endpoint()
+
+------------------------------------------------------------------------
+
 ### Method `get_endpoints()`
 
 return a list of endpoints in the arm.
@@ -108,6 +147,45 @@ return a list of endpoints in the arm.
 #### Usage
 
     Arms$get_endpoints()
+
+------------------------------------------------------------------------
+
+### Method `get_endpoints_name()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+return name of endpoints registered to the arm.
+
+#### Usage
+
+    Arms$get_endpoints_name()
+
+------------------------------------------------------------------------
+
+### Method `update_endpoint_generator()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+update generator of an endpoint object
+
+#### Usage
+
+    Arms$update_endpoint_generator(endpoint_name, generator, ...)
+
+#### Arguments
+
+- `endpoint_name`:
+
+  character. A vector of endpoint names whose generator is updated.
+
+- `generator`:
+
+  a random number generation (RNG) function. See `generator` of
+  [`endpoint()`](https://zhangh12.github.io/TrialSimulator/reference/endpoint.md).
+
+- `...`:
+
+  optional arguments for `generator`.
 
 ------------------------------------------------------------------------
 

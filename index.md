@@ -25,16 +25,14 @@ full trial life cycle.
 ## Shiny App
 
 An online version of this app, `TrialDesigner`, is hosted on
-[shinyapps.io](https://bx7ttm-han-zhang.shinyapps.io/TrialDesigner2/).
+[shinyapps.io](https://bx7ttm-han-zhang.shinyapps.io/TrialDesigner/).
 This app is still under development.
 
-## Talks
+## Validation
 
-- **Simulating Modern Clinical Trial in R: A Versatile Framework for
-  Complex and Adaptive Trial Designs.** Short course, 2026 NIC-ASA &
-  ICSA Midwest Chapter Joint Fall Meeting, Northbrook, IL, October
-  15, 2026.
-  [Slides](https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/)
+The validation documents for this R package are hosted
+[here](https://github.com/zhangh12/TrialSimulatorDocuments) and are
+continuously updated.
 
 ## Installation
 
@@ -124,9 +122,6 @@ we recommend reading the following vignettes in order:
     switching](https://zhangh12.github.io/TrialSimulator/articles/dynamicTreatmentSwitching.html)
   - [Crossover at
     milestone](https://zhangh12.github.io/TrialSimulator/articles/crossoverAtMilestone.html)
-- Examples: more than one trial
-  - [Trials that depend on each other or compete for
-    patients](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html)
 - Built-in methods supported in `TrialSimulator`
   - [Wrapper functions of common statistical methods for estimating
     treatment

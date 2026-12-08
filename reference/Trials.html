@@ -4,7 +4,8 @@ Public methods in this R6 class are used in developing
 this package. Thus, we have to export the whole R6 class which exposures all
 public methods. However, only the public methods in the sections below are
 useful to end users, and users are encouraged to restrict themselves to
-them.
+them. The remaining public methods are internal machinery of the package
+and should not be called directly (see the last section).
 Adaptation methods. The following methods adapt an ongoing trial
 and should be called within action functions of milestones. Each of them
 has a user-friendly wrapper of the same name, e.g., resize(trial, ...)
@@ -43,8 +44,6 @@ re-planned and re-randomized under the new schedule.
 $update_milestone() update the trigger condition and/or the
 action of a not-yet-triggered milestone. The update takes effect right
 after the current action function returns.
-$cancel_milestone() cancel not-yet-triggered milestone(s),
-which are then not triggered. Their time is saved as Inf.
 
 
 Methods callable within action functions. In addition to the
@@ -112,12 +111,26 @@ Must be called before $add_arms(). Applied at enrollment. Unlike
 the adaptation methods above, it belongs to the setup stage of a trial
 and must not be called within action functions.
 
-"><meta property="og:description" content="Create a class of trial.
+
+Internal machinery. The remaining public methods
+($lock_data(), $get_data_lock_time_by_calendar_time(),
+$get_data_lock_time_by_event_number(),
+$get_data_lock_time_by_enrollment(), $has_arm(),
+$event_plot(), $mute(), $tidy_output(), $reset(),
+$make_arms_snapshot(), $has_been_run() and
+$pop_milestone_updates()) are
+public only because they are invoked on
+a trial object by other components of the package (milestones, listeners,
+controllers and triggering conditions), which R6 cannot grant through
+private members. Users should not call them directly. Note that
+$save() and $get_output() are invoked by those components
+too, but they are part of the user-facing API above at the same time."><meta property="og:description" content="Create a class of trial.
 Public methods in this R6 class are used in developing
 this package. Thus, we have to export the whole R6 class which exposures all
 public methods. However, only the public methods in the sections below are
 useful to end users, and users are encouraged to restrict themselves to
-them.
+them. The remaining public methods are internal machinery of the package
+and should not be called directly (see the last section).
 Adaptation methods. The following methods adapt an ongoing trial
 and should be called within action functions of milestones. Each of them
 has a user-friendly wrapper of the same name, e.g., resize(trial, ...)
@@ -156,8 +169,6 @@ re-planned and re-randomized under the new schedule.
 $update_milestone() update the trigger condition and/or the
 action of a not-yet-triggered milestone. The update takes effect right
 after the current action function returns.
-$cancel_milestone() cancel not-yet-triggered milestone(s),
-which are then not triggered. Their time is saved as Inf.
 
 
 Methods callable within action functions. In addition to the
@@ -225,7 +236,20 @@ Must be called before $add_arms(). Applied at enrollment. Unlike
 the adaptation methods above, it belongs to the setup stage of a trial
 and must not be called within action functions.
 
-"><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
+
+Internal machinery. The remaining public methods
+($lock_data(), $get_data_lock_time_by_calendar_time(),
+$get_data_lock_time_by_event_number(),
+$get_data_lock_time_by_enrollment(), $has_arm(),
+$event_plot(), $mute(), $tidy_output(), $reset(),
+$make_arms_snapshot(), $has_been_run() and
+$pop_milestone_updates()) are
+public only because they are invoked on
+a trial object by other components of the package (milestones, listeners,
+controllers and triggering conditions), which R6 cannot grant through
+private members. Users should not call them directly. Note that
+$save() and $get_output() are invoked by those components
+too, but they are part of the user-facing API above at the same time."><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -233,7 +257,7 @@ and must not be called within action functions.
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -258,15 +282,10 @@ and must not be called within action functions.
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
-    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -280,7 +299,7 @@ and must not be called within action functions.
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Class of Trial</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/main/R/Trials.R" class="external-link"><code>R/Trials.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/Trials.R" class="external-link"><code>R/Trials.R</code></a></small>
       <div class="d-none name"><code>Trials.Rd</code></div>
     </div>
 
@@ -290,7 +309,8 @@ and must not be called within action functions.
 this package. Thus, we have to export the whole R6 class which exposures all
 public methods. However, only the public methods in the sections below are
 useful to end users, and users are encouraged to restrict themselves to
-them.</p>
+them. The remaining public methods are internal machinery of the package
+and should not be called directly (see the last section).</p>
 <p><strong>Adaptation methods.</strong> The following methods adapt an ongoing trial
 and should be called within action functions of milestones. Each of them
 has a user-friendly wrapper of the same name, e.g., <code>resize(trial, ...)</code>
@@ -328,8 +348,6 @@ re-planned and re-randomized under the new schedule.</p></li>
 <li><p><code>$update_milestone()</code> update the trigger condition and/or the
 action of a not-yet-triggered milestone. The update takes effect right
 after the current action function returns.</p></li>
-<li><p><code>$cancel_milestone()</code> cancel not-yet-triggered milestone(s),
-which are then not triggered. Their time is saved as <code>Inf</code>.</p></li>
 </ul><p><strong>Methods callable within action functions.</strong> In addition to the
 adaptation methods above, users can call the following methods within
 action functions to access and manipulate data, to query the current
@@ -384,7 +402,20 @@ practical cap.</p></li>
 Must be called before <code>$add_arms()</code>. Applied at enrollment. Unlike
 the adaptation methods above, it belongs to the setup stage of a trial
 and must not be called within action functions.</p></li>
-</ul></div>
+</ul><p><strong>Internal machinery.</strong> The remaining public methods
+(<code>$lock_data()</code>, <code>$get_data_lock_time_by_calendar_time()</code>,
+<code>$get_data_lock_time_by_event_number()</code>,
+<code>$get_data_lock_time_by_enrollment()</code>, <code>$has_arm()</code>,
+<code>$event_plot()</code>, <code>$mute()</code>, <code>$tidy_output()</code>, <code>$reset()</code>,
+<code>$make_arms_snapshot()</code>, <code>$has_been_run()</code> and
+<code>$pop_milestone_updates()</code>) are
+public only because they are invoked on
+a trial object by other components of the package (milestones, listeners,
+controllers and triggering conditions), which R6 cannot grant through
+private members. Users should not call them directly. Note that
+<code>$save()</code> and <code>$get_output()</code> are invoked by those components
+too, but they are part of the user-facing API above at the same time.</p>
+    </div>
 
 
     <div class="section level2">
@@ -406,9 +437,7 @@ and must not be called within action functions.</p></li>
 <li><p><a href="#method-Trials-crossover"><code>Trials$crossover()</code></a></p></li>
 <li><p><a href="#method-Trials-stop_followup"><code>Trials$stop_followup()</code></a></p></li>
 <li><p><a href="#method-Trials-update_accrual_rate"><code>Trials$update_accrual_rate()</code></a></p></li>
-<li><p><a href="#method-Trials-stop_trial"><code>Trials$stop_trial()</code></a></p></li>
 <li><p><a href="#method-Trials-update_milestone"><code>Trials$update_milestone()</code></a></p></li>
-<li><p><a href="#method-Trials-cancel_milestone"><code>Trials$cancel_milestone()</code></a></p></li>
 <li><p><a href="#method-Trials-get_locked_data"><code>Trials$get_locked_data()</code></a></p></li>
 <li><p><a href="#method-Trials-save"><code>Trials$save()</code></a></p></li>
 <li><p><a href="#method-Trials-get_output"><code>Trials$get_output()</code></a></p></li>
@@ -426,6 +455,18 @@ and must not be called within action functions.</p></li>
 <li><p><a href="#method-Trials-conditionalPower"><code>Trials$conditionalPower()</code></a></p></li>
 <li><p><a href="#method-Trials-eventNumberReestimationFromConditionalPower"><code>Trials$eventNumberReestimationFromConditionalPower()</code></a></p></li>
 <li><p><a href="#method-Trials-add_regimen"><code>Trials$add_regimen()</code></a></p></li>
+<li><p><a href="#method-Trials-lock_data"><code>Trials$lock_data()</code></a></p></li>
+<li><p><a href="#method-Trials-get_data_lock_time_by_calendar_time"><code>Trials$get_data_lock_time_by_calendar_time()</code></a></p></li>
+<li><p><a href="#method-Trials-get_data_lock_time_by_event_number"><code>Trials$get_data_lock_time_by_event_number()</code></a></p></li>
+<li><p><a href="#method-Trials-get_data_lock_time_by_enrollment"><code>Trials$get_data_lock_time_by_enrollment()</code></a></p></li>
+<li><p><a href="#method-Trials-has_arm"><code>Trials$has_arm()</code></a></p></li>
+<li><p><a href="#method-Trials-event_plot"><code>Trials$event_plot()</code></a></p></li>
+<li><p><a href="#method-Trials-mute"><code>Trials$mute()</code></a></p></li>
+<li><p><a href="#method-Trials-tidy_output"><code>Trials$tidy_output()</code></a></p></li>
+<li><p><a href="#method-Trials-reset"><code>Trials$reset()</code></a></p></li>
+<li><p><a href="#method-Trials-make_arms_snapshot"><code>Trials$make_arms_snapshot()</code></a></p></li>
+<li><p><a href="#method-Trials-has_been_run"><code>Trials$has_been_run()</code></a></p></li>
+<li><p><a href="#method-Trials-pop_milestone_updates"><code>Trials$pop_milestone_updates()</code></a></p></li>
 <li><p><a href="#method-Trials-print"><code>Trials$print()</code></a></p></li>
 <li><p><a href="#method-Trials-clone"><code>Trials$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-Trials-new"></a><div class="section">
@@ -523,19 +564,11 @@ message is still displayed.</p></dd>
 
 </div><p></p><hr><a id="method-Trials-resize"></a><div class="section">
 <h3 id="method-resize-">Method <code><a href="resize.html">resize()</a></code><a class="anchor" aria-label="anchor" href="#method-resize-"></a></h3>
-<p>change the maximum sample size of a trial. This function is used to
-update the sample size adaptively, e.g., after sample size
-reassessment, or to stop enrollment while enrolled patients are still
-followed. Note that this function should be called within action
-functions.</p>
-<p>The sample size can be increased, or decreased to no less than the
-number of patients enrolled by the current milestone. Setting it to
-that number, e.g.,
-<code>nrow(trial$get_locked_data(milestone_name))</code>, stops enrollment.</p>
-<p>Added patients are enrolled after the current milestone, at the
-accrual rate planned for that time. To use another rate, call
-<code><a href="update_accrual_rate.html">update_accrual_rate()</a></code> in the same action function; the order
-of the two calls does not affect enrollment times.</p><div class="section">
+<p>resize a trial with a greater sample size. This function is used to
+update the maximum sample size adaptively after sample size reassessment.
+Note that this function should be called within action functions.
+It is users' responsibility to ensure it and <code>TrialSimulator</code> has
+no way to track this.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">resize</span><span class="op">(</span><span class="va">n_patients</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
@@ -851,21 +884,6 @@ Calling it before any milestone has been triggered is an error.</p><div class="s
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-Trials-stop_trial"></a><div class="section">
-<h3 id="method-stop-trial-">Method <code><a href="stop_trial.html">stop_trial()</a></code><a class="anchor" aria-label="anchor" href="#method-stop-trial-"></a></h3>
-<p>stop a trial at the current milestone. Milestones that are not yet
-triggered will not be triggered: their action functions are not
-executed, and their time is saved as <code>Inf</code> in the output. The
-rest of the current action function is still executed.</p>
-<p>Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error. See
-<code><a href="stop_trial.html">?stop_trial</a></code> for its implications on summarizing simulation
-results.</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">stop_trial</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-
 </div><p></p><hr><a id="method-Trials-update_milestone"></a><div class="section">
 <h3 id="method-update-milestone-">Method <code><a href="update_milestone.html">update_milestone()</a></code><a class="anchor" aria-label="anchor" href="#method-update-milestone-"></a></h3>
 <p>update the trigger condition and/or the action of a not-yet-triggered
@@ -884,12 +902,11 @@ is restored to its as-designed trigger condition and action, so every
 replicate starts from the original design. A milestone that has
 already been triggered cannot be updated.</p>
 <p>Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error.
-Milestones are triggered in the order of time, so an update can
-change the order in which the remaining milestones are triggered. An
-updated triggering condition that is met before the current
-milestone stops the simulation with an error.</p><div class="section">
-<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+Calling it before any milestone has been triggered is an error. Also
+note that milestones must trigger in their registration order: an
+updated triggering condition that makes a later-registered milestone
+fire before an earlier one stops the simulation with an error.</p><div class="section">
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">update_milestone</span><span class="op">(</span><span class="va">name</span>, when <span class="op">=</span> <span class="cn">NULL</span>, action <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -902,9 +919,9 @@ registered with the listener and not yet triggered.</p></dd>
 
 <dt><code>when</code></dt>
 <dd><p>(optional) new triggering condition, an object returned by
-<code><a href="calendarTime.html">calendarTime()</a></code>, <code><a href="enrollment.html">enrollment()</a></code>, <code><a href="eventNumber.html">eventNumber()</a></code>,
-<code><a href="at.html">at()</a></code> or their combinations using <code>&amp;</code> and <code>|</code>. If
-<code>NULL</code>, the triggering condition is left unchanged.</p></dd>
+<code><a href="calendarTime.html">calendarTime()</a></code>, <code><a href="enrollment.html">enrollment()</a></code>, <code><a href="eventNumber.html">eventNumber()</a></code> or
+their combinations using <code>&amp;</code> and <code>|</code>. If <code>NULL</code>, the
+triggering condition is left unchanged.</p></dd>
 
 
 <dt><code>action</code></dt>
@@ -922,48 +939,17 @@ here: fixed arguments of the previous action are never carried over.</p></dd>
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-Trials-cancel_milestone"></a><div class="section">
-<h3 id="method-cancel-milestone-">Method <code><a href="cancel_milestone.html">cancel_milestone()</a></code><a class="anchor" aria-label="anchor" href="#method-cancel-milestone-"></a></h3>
-<p>cancel not-yet-triggered milestone(s) at a milestone. A cancelled
-milestone is not triggered in the current simulation replicate: its
-action function is not executed, and its time is saved as <code>Inf</code>
-in the output. Other milestones are not affected. To cancel all
-milestones that are not triggered yet, use <code>$stop_trial()</code>
-instead.</p>
-<p>The cancellation is not applied immediately: it is queued and takes
-effect right after the current action function returns, before the
-next milestone is evaluated. A cancelled milestone cannot be updated
-by <code>$update_milestone()</code> afterwards. Between simulation
-replicates the milestone is restored, so every replicate starts from
-the original design.</p>
-<p>Note that this function should only be called within action functions.
-Calling it before any milestone has been triggered is an error.</p><div class="section">
-<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">cancel_milestone</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>name</code></dt>
-<dd><p>character. Name(s) of milestone(s) to be cancelled. They
-must be registered with the listener and not yet triggered. A name
-given more than once is an error.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
 </div><p></p><hr><a id="method-Trials-get_locked_data"></a><div class="section">
 <h3 id="method-get-locked-data-">Method <code>get_locked_data()</code><a class="anchor" aria-label="anchor" href="#method-get-locked-data-"></a></h3>
 <p>return locked data, i.e. snapshot at a milestone. TTE data is censored
 and non-TTE data is truncated accounting for readout time and dropout
 time simultaneously by the triggering time of milestone.</p><div class="section">
-<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_locked_data</span><span class="op">(</span><span class="va">milestone_name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>milestone_name</code></dt>
 <dd><p>character. Milestone name of which the locked
 data to be extracted.</p></dd>
@@ -979,12 +965,12 @@ for further analysis/summary later. Results saved by calling this
 function have a life cycle of the whole simulation. This means that
 all results are accumulated across multiple simulated trial and can be
 used for summary later.</p><div class="section">
-<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="va">value</span>, name <span class="op">=</span> <span class="st">""</span>, overwrite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>value</code></dt>
 <dd><p>value to be saved. It can be a scalar (vector of length 1)
 or a data frame (of one row).</p></dd>
@@ -1014,12 +1000,12 @@ with warning, otherwise, throwing an error and stop.</p></dd>
 <p>return a data frame of all current outputs saved by calling
 <code>Trials$save()</code>. Usually this function is call at the end of
 simulation for summary.</p><div class="section">
-<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
+<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_output</span><span class="op">(</span>cols <span class="op">=</span> <span class="cn">NULL</span>, simplify <span class="op">=</span> <span class="cn">TRUE</span>, tidy <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
+<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>cols</code></dt>
 <dd><p>columns to be returned from <code>Trial$output</code>. If
 <code>NULL</code>, all columns are returned.</p></dd>
@@ -1068,12 +1054,12 @@ retrieved by calling <code>Trials$get()</code>.</p>
 within a single simulated trial. It will be reset to <code>NULL</code> before
 simulated another trial. Thus, it cannot be used to save results that
 are used for summarizing the simulation.</p><div class="section">
-<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">bind</span><span class="op">(</span><span class="va">value</span>, <span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>value</code></dt>
 <dd><p>a data frame to be saved. It can consist of one or
 multiple rows.</p></dd>
@@ -1100,12 +1086,12 @@ replicates). After <code>run()</code> returns, the storage still holds the
 data of the last replicate, which can be inspected like the rest of
 the trial's final state; the next <code>run()</code> clears it when it
 starts.</p><div class="section">
-<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">save_custom_data</span><span class="op">(</span><span class="va">value</span>, <span class="va">name</span>, overwrite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>value</code></dt>
 <dd><p>value to be saved. Any type except <code>NULL</code>.</p></dd>
 
@@ -1126,27 +1112,14 @@ with warning, otherwise, throwing an error and stop.</p></dd>
 <h3 id="method-get-custom-data-">Method <code>get_custom_data()</code><a class="anchor" aria-label="anchor" href="#method-get-custom-data-"></a></h3>
 <p>return custom data saved by calling <code>Trials$save_custom_data()</code>
 or <code>Trials$bind()</code> with its name.</p><div class="section">
-<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_custom_data</span><span class="op">(</span><span class="va">name</span>, from <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_custom_data</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>character. Name of custom data to be accessed.</p></dd>
-
-
-<dt><code>from</code></dt>
-<dd><p>character. Name of another trial run together by
-<code><a href="sync.html">sync()</a></code>, to read custom data saved by that trial, e.g., a decision
-made at its interim analysis. <code>NULL</code> (default) for this trial.
-Custom data of another trial can be read but not altered: R6
-objects and <code>data.table</code>s, also when nested in lists, are
-returned as copies, as in <code>get_global_data()</code>; a plain
-environment is not copied, and should not be modified. To read
-what a milestone of another trial saves as soon as it is saved,
-trigger the milestone reading it by <code>at(from, milestone_name)</code>;
-see <code><a href="at.html">at()</a></code>.</p></dd>
 
 
 </dl><p></p></div>
@@ -1155,20 +1128,14 @@ see <code><a href="at.html">at()</a></code>.</p></dd>
 </div><p></p><hr><a id="method-Trials-get"></a><div class="section">
 <h3 id="method-get-">Method <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code><a class="anchor" aria-label="anchor" href="#method-get-"></a></h3>
 <p>alias of function <code>get_custom_data</code> to make it short and cool.</p><div class="section">
-<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get</span><span class="op">(</span><span class="va">name</span>, from <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>character. Name of custom data to be accessed.</p></dd>
-
-
-<dt><code>from</code></dt>
-<dd><p>character. Name of another trial run together by
-<code><a href="sync.html">sync()</a></code>, to read custom data saved by that trial. <code>NULL</code>
-(default) for this trial. See <code>get_custom_data()</code>.</p></dd>
 
 
 </dl><p></p></div>
@@ -1184,12 +1151,12 @@ copy (also when nested inside plain lists), so updating the returned
 object never changes the registered template. To carry an updated
 object across milestones within a replicate, save the returned object
 with <code>Trials$save_custom_data()</code>.</p><div class="section">
-<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
+<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_global_data</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
+<h4 id="arguments-17">Arguments<a class="anchor" aria-label="anchor" href="#arguments-17"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>name</code></dt>
 <dd><p>character. Name of global data to be accessed.</p></dd>
 
@@ -1200,7 +1167,7 @@ with <code>Trials$save_custom_data()</code>.</p><div class="section">
 </div><p></p><hr><a id="method-Trials-get_current_time"></a><div class="section">
 <h3 id="method-get-current-time-">Method <code>get_current_time()</code><a class="anchor" aria-label="anchor" href="#method-get-current-time-"></a></h3>
 <p>return current time of a trial</p><div class="section">
-<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
+<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_current_time</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -1208,12 +1175,12 @@ with <code>Trials$save_custom_data()</code>.</p><div class="section">
 </div><p></p><hr><a id="method-Trials-get_milestone_time"></a><div class="section">
 <h3 id="method-get-milestone-time-">Method <code>get_milestone_time()</code><a class="anchor" aria-label="anchor" href="#method-get-milestone-time-"></a></h3>
 <p>return milestone time when triggering a given milestone</p><div class="section">
-<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
+<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_milestone_time</span><span class="op">(</span>milestone_name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
+<h4 id="arguments-18">Arguments<a class="anchor" aria-label="anchor" href="#arguments-18"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>milestone_name</code></dt>
 <dd><p>character. Name of milestone. If <code>NULL</code>,
 time of all triggered milestones are returned.</p></dd>
@@ -1226,12 +1193,12 @@ time of all triggered milestones are returned.</p></dd>
 <h3 id="method-get-sample-ratio-">Method <code>get_sample_ratio()</code><a class="anchor" aria-label="anchor" href="#method-get-sample-ratio-"></a></h3>
 <p>return current sample ratio of the trial. The ratio can probably change
 during the trial (e.g., arm is removed or added)</p><div class="section">
-<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
+<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_sample_ratio</span><span class="op">(</span>arm_names <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
+<h4 id="arguments-19">Arguments<a class="anchor" aria-label="anchor" href="#arguments-19"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>arm_names</code></dt>
 <dd><p>character vector of arms.</p></dd>
 
@@ -1242,7 +1209,7 @@ during the trial (e.g., arm is removed or added)</p><div class="section">
 </div><p></p><hr><a id="method-Trials-get_arms_name"></a><div class="section">
 <h3 id="method-get-arms-name-">Method <code>get_arms_name()</code><a class="anchor" aria-label="anchor" href="#method-get-arms-name-"></a></h3>
 <p>return arms' name of trial</p><div class="section">
-<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
+<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_arms_name</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -1251,7 +1218,7 @@ during the trial (e.g., arm is removed or added)</p><div class="section">
 <h3 id="method-dunnetttest-">Method <code>dunnettTest()</code><a class="anchor" aria-label="anchor" href="#method-dunnetttest-"></a></h3>
 <p>carry out closed test based on Dunnett method under group sequential
 design.</p><div class="section">
-<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
+<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">dunnettTest</span><span class="op">(</span></span>
 <span>  <span class="va">formula</span>,</span>
 <span>  <span class="va">placebo</span>,</span>
@@ -1264,7 +1231,7 @@ design.</p><div class="section">
 </div>
 
 <div class="section">
-<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
+<h4 id="arguments-20">Arguments<a class="anchor" aria-label="anchor" href="#arguments-20"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>formula</code></dt>
 <dd><p>An object of class <code>formula</code> that can be used with
 <code><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">survival::coxph</a></code>. Must consist <code>arm</code> and endpoint in <code>data</code>.
@@ -1387,7 +1354,7 @@ trial$dunnettTest(Surv(pfs, pfs_event) ~ arm, 'pbo', c('high dose', 'low dose'),
 </div><p></p><hr><a id="method-Trials-closedTest"></a><div class="section">
 <h3 id="method-closedtest-">Method <code>closedTest()</code><a class="anchor" aria-label="anchor" href="#method-closedtest-"></a></h3>
 <p>perform closed test based on Dunnett test</p><div class="section">
-<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
+<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">closedTest</span><span class="op">(</span></span>
 <span>  <span class="va">dunnett_test</span>,</span>
 <span>  <span class="va">treatments</span>,</span>
@@ -1398,7 +1365,7 @@ trial$dunnettTest(Surv(pfs, pfs_event) ~ arm, 'pbo', c('high dose', 'low dose'),
 </div>
 
 <div class="section">
-<h4 id="arguments-22">Arguments<a class="anchor" aria-label="anchor" href="#arguments-22"></a></h4>
+<h4 id="arguments-21">Arguments<a class="anchor" aria-label="anchor" href="#arguments-21"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>dunnett_test</code></dt>
 <dd><p>object returned by <code>Trial$dunnettTest()</code>.</p></dd>
 
@@ -1500,7 +1467,7 @@ quantities, although no further event will accrue on it. With a
 numeric <code>effect</code>, however, an error is raised for an arm
 removed before the milestone, as no allocation ratio of the pair is
 recorded at the milestone.</p><div class="section">
-<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
+<h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">conditionalPower</span><span class="op">(</span></span>
 <span>  <span class="va">milestone</span>,</span>
 <span>  <span class="va">formula</span>,</span>
@@ -1514,7 +1481,7 @@ recorded at the milestone.</p><div class="section">
 </div>
 
 <div class="section">
-<h4 id="arguments-23">Arguments<a class="anchor" aria-label="anchor" href="#arguments-23"></a></h4>
+<h4 id="arguments-22">Arguments<a class="anchor" aria-label="anchor" href="#arguments-22"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>milestone</code></dt>
 <dd><p>character. Name of a triggered milestone at which
 the interim results are observed.</p></dd>
@@ -1644,7 +1611,7 @@ is called internally to obtain, for every treatment arm vs
 <code>placebo</code>, the observed z statistic and the observed number of
 events <code>d</code> on the two arms of that comparison (after applying
 subset conditions in <code>...</code>, if any).</p><div class="section">
-<h4 id="usage-27">Usage<a class="anchor" aria-label="anchor" href="#usage-27"></a></h4>
+<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">eventNumberReestimationFromConditionalPower</span><span class="op">(</span></span>
 <span>  <span class="va">milestone</span>,</span>
 <span>  <span class="va">formula</span>,</span>
@@ -1659,7 +1626,7 @@ subset conditions in <code>...</code>, if any).</p><div class="section">
 </div>
 
 <div class="section">
-<h4 id="arguments-24">Arguments<a class="anchor" aria-label="anchor" href="#arguments-24"></a></h4>
+<h4 id="arguments-23">Arguments<a class="anchor" aria-label="anchor" href="#arguments-23"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>milestone</code></dt>
 <dd><p>character. Name of a triggered milestone at which
 the interim results are observed.</p></dd>
@@ -1841,12 +1808,12 @@ appended in-run by <code><a href="crossover.html">crossover()</a></code> do not 
 regimen object. The copy covers the regimen object itself; a mutable
 environment or R6 object captured by a <code>what</code>/<code>when</code>/<code>how</code>
 function is shared by design of R closures and is not isolated.</p><div class="section">
-<h4 id="usage-28">Usage<a class="anchor" aria-label="anchor" href="#usage-28"></a></h4>
+<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">add_regimen</span><span class="op">(</span><span class="va">regimen</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-25">Arguments<a class="anchor" aria-label="anchor" href="#arguments-25"></a></h4>
+<h4 id="arguments-24">Arguments<a class="anchor" aria-label="anchor" href="#arguments-24"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>regimen</code></dt>
 <dd><p>an object created by <code><a href="regimen.html">regimen()</a></code>.</p></dd>
 
@@ -1854,10 +1821,273 @@ function is shared by design of R closures and is not isolated.</p><div class="s
 </dl><p></p></div>
 </div>
 
+</div><p></p><hr><a id="method-Trials-lock_data"></a><div class="section">
+<h3 id="method-lock-data-">Method <code>lock_data()</code><a class="anchor" aria-label="anchor" href="#method-lock-data-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>lock data at specific calendar time.
+For time-to-event endpoints, their event indicator <code>*_event</code> should be
+updated accordingly. Locked data should be stored separately.
+DO NOT OVERWRITE/UPDATE private$trial_data! which can lose actual
+time-to-event information. For example, a patient may be censored at
+the first data lock. However, he may have event being observed in a
+later data lock.</p><div class="section">
+<h4 id="usage-27">Usage<a class="anchor" aria-label="anchor" href="#usage-27"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">lock_data</span><span class="op">(</span><span class="va">at_calendar_time</span>, <span class="va">milestone_name</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-25">Arguments<a class="anchor" aria-label="anchor" href="#arguments-25"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>at_calendar_time</code></dt>
+<dd><p>time point to lock trial data</p></dd>
+
+
+<dt><code>milestone_name</code></dt>
+<dd><p>assign milestone name as the name of locked data for
+future reference.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Trials-get_data_lock_time_by_calendar_time"></a><div class="section">
+<h3 id="method-get-data-lock-time-by-calendar-time-">Method <code>get_data_lock_time_by_calendar_time()</code><a class="anchor" aria-label="anchor" href="#method-get-data-lock-time-by-calendar-time-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>given the calendar time to lock the data, return it with event counts of
+each of the endpoints.</p><div class="section">
+<h4 id="usage-28">Usage<a class="anchor" aria-label="anchor" href="#usage-28"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_data_lock_time_by_calendar_time</span><span class="op">(</span><span class="va">calendar_time</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-26">Arguments<a class="anchor" aria-label="anchor" href="#arguments-26"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>calendar_time</code></dt>
+<dd><p>numeric. Calendar time to lock the data</p></dd>
+
+
+</dl><p></p></div>
+</div>
+<div class="section">
+<h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
+<p>data lock time</p>
+</div>
+
+</div><p></p><hr><a id="method-Trials-get_data_lock_time_by_event_number"></a><div class="section">
+<h3 id="method-get-data-lock-time-by-event-number-">Method <code>get_data_lock_time_by_event_number()</code><a class="anchor" aria-label="anchor" href="#method-get-data-lock-time-by-event-number-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>given a set of endpoints and target number of events, determine the data
+lock time for a milestone (futility, interim, final, etc.). This function does
+not change trial object (e.g. rolling back not yet randomized patients after
+the found data lock time).</p><div class="section">
+<h4 id="usage-29">Usage<a class="anchor" aria-label="anchor" href="#usage-29"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_data_lock_time_by_event_number</span><span class="op">(</span></span>
+<span>  <span class="va">endpoints</span>,</span>
+<span>  <span class="va">arms</span>,</span>
+<span>  <span class="va">target_n_events</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"any"</span><span class="op">)</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-27">Arguments<a class="anchor" aria-label="anchor" href="#arguments-27"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>endpoints</code></dt>
+<dd><p>character vector. Data lock time is determined by a set
+of endpoints.</p></dd>
+
+
+<dt><code>arms</code></dt>
+<dd><p>a vector of arms' name on which number of events will be
+counted. If <code>NULL</code>, arms in the trial when this function is
+called. Otherwise, every name must be an arm ever added to the trial
+(an error otherwise), and arms removed before this call are counted
+as specified, with a warning unless the trial is silent.</p></dd>
+
+
+<dt><code>target_n_events</code></dt>
+<dd><p>target number of events for each of the
+<code>endpoints</code>.</p></dd>
+
+
+<dt><code>type</code></dt>
+<dd><p><code>all</code> if all target number of events are reached.
+<code>any</code> if the any target number of events is reached.</p></dd>
+
+
+<dt><code>...</code></dt>
+<dd><p>subset conditions compatible with <code><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">dplyr::filter</a></code>. Number
+Time of milestone is based on event counts on the subset of trial data.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+<div class="section">
+<h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
+<p>data lock time</p>
+</div>
+
+</div><p></p><hr><a id="method-Trials-get_data_lock_time_by_enrollment"></a><div class="section">
+<h3 id="method-get-data-lock-time-by-enrollment-">Method <code>get_data_lock_time_by_enrollment()</code><a class="anchor" aria-label="anchor" href="#method-get-data-lock-time-by-enrollment-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>given a target number of enrolled patients, determine the data
+lock time for a milestone (futility, interim, final, etc.). This function does
+not change trial object (e.g. rolling back not yet randomized patients after
+the found data lock time). It is similar to get_data_lock_time_by_event_number
+but only focus on patient_id.</p><div class="section">
+<h4 id="usage-30">Usage<a class="anchor" aria-label="anchor" href="#usage-30"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">get_data_lock_time_by_enrollment</span><span class="op">(</span></span>
+<span>  <span class="va">arms</span>,</span>
+<span>  <span class="va">target_n_patients</span>,</span>
+<span>  <span class="va">min_treatment_duration</span>,</span>
+<span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-28">Arguments<a class="anchor" aria-label="anchor" href="#arguments-28"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>arms</code></dt>
+<dd><p>a vector of arms' name on which number of patients will be
+counted. If <code>NULL</code>, arms in the trial when this function is
+called. Otherwise, every name must be an arm ever added to the trial
+(an error otherwise), and arms removed before this call are counted
+as specified, with a warning unless the trial is silent.</p></dd>
+
+
+<dt><code>target_n_patients</code></dt>
+<dd><p>target number of enrolled patients.</p></dd>
+
+
+<dt><code>min_treatment_duration</code></dt>
+<dd><p>numeric. Zero or positive value.
+minimum treatment duration of enrolled patients.
+If 0, it looks for triggering time based on number of enrolled
+patients in population specified by <code>...</code> and <code>arms</code>. If positive,
+it means that milestone is triggered when a specific number of enrolled
+patients have received treatment for at least <code>min_treatment_duration</code>
+duration. It is users' responsibility to assure that the unit of
+<code>min_treatment_duration</code> are consistent with
+readout of non-tte endpoints, dropout time, and calendar time of milestones.</p></dd>
+
+
+<dt><code>...</code></dt>
+<dd><p>subset conditions compatible with <code><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">dplyr::filter</a></code>. Number
+Time of milestone is based on event counts on the subset of trial data.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+<div class="section">
+<h4 id="returns-6">Returns<a class="anchor" aria-label="anchor" href="#returns-6"></a></h4>
+<p>data lock time</p>
+</div>
+
+</div><p></p><hr><a id="method-Trials-has_arm"></a><div class="section">
+<h3 id="method-has-arm-">Method <code>has_arm()</code><a class="anchor" aria-label="anchor" href="#method-has-arm-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>check if the trial has any arm. Return <code>TRUE</code> or <code>FALSE</code>.</p><div class="section">
+<h4 id="usage-31">Usage<a class="anchor" aria-label="anchor" href="#usage-31"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">has_arm</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Trials-event_plot"></a><div class="section">
+<h3 id="method-event-plot-">Method <code>event_plot()</code><a class="anchor" aria-label="anchor" href="#method-event-plot-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>plot of cumulative number of events/samples over calendar time.</p><div class="section">
+<h4 id="usage-32">Usage<a class="anchor" aria-label="anchor" href="#usage-32"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">event_plot</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Trials-mute"></a><div class="section">
+<h3 id="method-mute-">Method <code>mute()</code><a class="anchor" aria-label="anchor" href="#method-mute-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>mute all messages (not including warnings)</p><div class="section">
+<h4 id="usage-33">Usage<a class="anchor" aria-label="anchor" href="#usage-33"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">mute</span><span class="op">(</span><span class="va">silent</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-29">Arguments<a class="anchor" aria-label="anchor" href="#arguments-29"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>silent</code></dt>
+<dd><p>logical.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Trials-tidy_output"></a><div class="section">
+<h3 id="method-tidy-output-">Method <code>tidy_output()</code><a class="anchor" aria-label="anchor" href="#method-tidy-output-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>control whether the per-arm event count table is saved in trial
+output at every milestone. It is set by <code>controller$run()</code>
+through its argument <code>tidy</code>.</p><div class="section">
+<h4 id="usage-34">Usage<a class="anchor" aria-label="anchor" href="#usage-34"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">tidy_output</span><span class="op">(</span><span class="va">tidy</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-30">Arguments<a class="anchor" aria-label="anchor" href="#arguments-30"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>tidy</code></dt>
+<dd><p>logical. If <code>TRUE</code>, the per-arm event count table
+(output column <code>n_events_&lt;milestone&gt;_&lt;arms&gt;</code>) is not saved in
+trial output; the per-endpoint totals and milestone times are still
+saved. The table remains available in the attributes of locked data,
+so <code>event_plot()</code> is unaffected.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Trials-reset"></a><div class="section">
+<h3 id="method-reset-">Method <code>reset()</code><a class="anchor" aria-label="anchor" href="#method-reset-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>reset a trial to its snapshot taken before it was executed. Seed will be
+reassigned with a new one. Enrollment time are re-generated. If the trial
+already have arms when this function is called, they are added back to
+recruit patients again.</p><div class="section">
+<h4 id="usage-35">Usage<a class="anchor" aria-label="anchor" href="#usage-35"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">reset</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Trials-make_arms_snapshot"></a><div class="section">
+<h3 id="method-make-arms-snapshot-">Method <code>make_arms_snapshot()</code><a class="anchor" aria-label="anchor" href="#method-make-arms-snapshot-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>make a snapshot of arms</p><div class="section">
+<h4 id="usage-36">Usage<a class="anchor" aria-label="anchor" href="#usage-36"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">make_arms_snapshot</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Trials-has_been_run"></a><div class="section">
+<h3 id="method-has-been-run-">Method <code>has_been_run()</code><a class="anchor" aria-label="anchor" href="#method-has-been-run-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>report whether the trial has left its as-designed state, i.e., at
+least one replicate has been (partially) executed on it. The
+controller refuses to start <code>run()</code> on such a trial: wrapping an
+already-run trial in a new controller would otherwise bypass the
+run-twice guard and simulate from a dirty state.</p><div class="section">
+<h4 id="usage-37">Usage<a class="anchor" aria-label="anchor" href="#usage-37"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">has_been_run</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Trials-pop_milestone_updates"></a><div class="section">
+<h3 id="method-pop-milestone-updates-">Method <code>pop_milestone_updates()</code><a class="anchor" aria-label="anchor" href="#method-pop-milestone-updates-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return and clear the queue of milestone update requests scheduled by
+<code><a href="update_milestone.html">update_milestone()</a></code> within the current action function. It is
+called by the listener right after each action function returns, to
+apply the requested updates to its registered milestones.</p><div class="section">
+<h4 id="usage-38">Usage<a class="anchor" aria-label="anchor" href="#usage-38"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">pop_milestone_updates</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
 </div><p></p><hr><a id="method-Trials-print"></a><div class="section">
 <h3 id="method-print-">Method <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code><a class="anchor" aria-label="anchor" href="#method-print-"></a></h3>
 <p>print a trial</p><div class="section">
-<h4 id="usage-29">Usage<a class="anchor" aria-label="anchor" href="#usage-29"></a></h4>
+<h4 id="usage-39">Usage<a class="anchor" aria-label="anchor" href="#usage-39"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -1865,12 +2095,12 @@ function is shared by design of R closures and is not isolated.</p><div class="s
 </div><p></p><hr><a id="method-Trials-clone"></a><div class="section">
 <h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-30">Usage<a class="anchor" aria-label="anchor" href="#usage-30"></a></h4>
+<h4 id="usage-40">Usage<a class="anchor" aria-label="anchor" href="#usage-40"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Trials</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-26">Arguments<a class="anchor" aria-label="anchor" href="#arguments-26"></a></h4>
+<h4 id="arguments-31">Arguments<a class="anchor" aria-label="anchor" href="#arguments-31"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

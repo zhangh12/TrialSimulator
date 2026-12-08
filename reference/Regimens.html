@@ -23,7 +23,7 @@ trial$crossover()."><meta property="og:image" content="https://zhangh12.github.i
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,15 +48,10 @@ trial$crossover()."><meta property="og:image" content="https://zhangh12.github.i
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
-    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -70,7 +65,7 @@ trial$crossover()."><meta property="og:image" content="https://zhangh12.github.i
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Class of Regimens</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/main/R/Regimens.R" class="external-link"><code>R/Regimens.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/Regimens.R" class="external-link"><code>R/Regimens.R</code></a></small>
       <div class="d-none name"><code>Regimens.Rd</code></div>
     </div>
 
@@ -98,6 +93,15 @@ register it with a trial through <code>trial$add_regimen()</code> or
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 
 <ul><li><p><a href="#method-Regimens-new"><code>Regimens$new()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_number_treatment_allocator"><code>Regimens$get_number_treatment_allocator()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_treatment_allocator"><code>Regimens$get_treatment_allocator()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_time_selector"><code>Regimens$get_time_selector()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_data_modifier"><code>Regimens$get_data_modifier()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_treatment_allocator_args"><code>Regimens$get_treatment_allocator_args()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_time_selector_args"><code>Regimens$get_time_selector_args()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_data_modifier_args"><code>Regimens$get_data_modifier_args()</code></a></p></li>
+<li><p><a href="#method-Regimens-get_earliest_crossover_calendar_time"><code>Regimens$get_earliest_crossover_calendar_time()</code></a></p></li>
+<li><p><a href="#method-Regimens-append_triplet"><code>Regimens$append_triplet()</code></a></p></li>
 <li><p><a href="#method-Regimens-clone"><code>Regimens$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-Regimens-new"></a><div class="section">
 <h3 id="method-new-">Method <code>new()</code><a class="anchor" aria-label="anchor" href="#method-new-"></a></h3>
@@ -166,15 +170,179 @@ user argument of <code><a href="regimen.html">regimen()</a></code>.</p></dd>
 </dl><p></p></div>
 </div>
 
-</div><p></p><hr><a id="method-Regimens-clone"></a><div class="section">
-<h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
-<p>The objects of this class are cloneable with this method.</p><div class="section">
+</div><p></p><hr><a id="method-Regimens-get_number_treatment_allocator"></a><div class="section">
+<h3 id="method-get-number-treatment-allocator-">Method <code>get_number_treatment_allocator()</code><a class="anchor" aria-label="anchor" href="#method-get-number-treatment-allocator-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return number of treatment allocators for regimen</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_number_treatment_allocator</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+
+</div><p></p><hr><a id="method-Regimens-get_treatment_allocator"></a><div class="section">
+<h3 id="method-get-treatment-allocator-">Method <code>get_treatment_allocator()</code><a class="anchor" aria-label="anchor" href="#method-get-treatment-allocator-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return user-defined new treatment for a patient</p><div class="section">
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_treatment_allocator</span><span class="op">(</span>index <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer. Index of allocator. Return all allocators if <code>NULL</code>.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_time_selector"></a><div class="section">
+<h3 id="method-get-time-selector-">Method <code>get_time_selector()</code><a class="anchor" aria-label="anchor" href="#method-get-time-selector-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return user-defined time selector</p><div class="section">
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_time_selector</span><span class="op">(</span>index <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer. Index of selector. Return all selectors if <code>NULL</code>.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_data_modifier"></a><div class="section">
+<h3 id="method-get-data-modifier-">Method <code>get_data_modifier()</code><a class="anchor" aria-label="anchor" href="#method-get-data-modifier-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return user-defined endpoint data modifier</p><div class="section">
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_data_modifier</span><span class="op">(</span>index <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer. Index of selector. Return all modifiers if <code>NULL</code>.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_treatment_allocator_args"></a><div class="section">
+<h3 id="method-get-treatment-allocator-args-">Method <code>get_treatment_allocator_args()</code><a class="anchor" aria-label="anchor" href="#method-get-treatment-allocator-args-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return pre-bound arguments for the i-th treatment allocator</p><div class="section">
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_treatment_allocator_args</span><span class="op">(</span><span class="va">index</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_time_selector_args"></a><div class="section">
+<h3 id="method-get-time-selector-args-">Method <code>get_time_selector_args()</code><a class="anchor" aria-label="anchor" href="#method-get-time-selector-args-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return pre-bound arguments for the i-th time selector</p><div class="section">
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_time_selector_args</span><span class="op">(</span><span class="va">index</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_data_modifier_args"></a><div class="section">
+<h3 id="method-get-data-modifier-args-">Method <code>get_data_modifier_args()</code><a class="anchor" aria-label="anchor" href="#method-get-data-modifier-args-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return pre-bound arguments for the i-th data modifier</p><div class="section">
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_data_modifier_args</span><span class="op">(</span><span class="va">index</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-get_earliest_crossover_calendar_time"></a><div class="section">
+<h3 id="method-get-earliest-crossover-calendar-time-">Method <code>get_earliest_crossover_calendar_time()</code><a class="anchor" aria-label="anchor" href="#method-get-earliest-crossover-calendar-time-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>return the earliest crossover calendar time of triplet(s)</p><div class="section">
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">get_earliest_crossover_calendar_time</span><span class="op">(</span>index <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>index</code></dt>
+<dd><p>integer. Index of triplet. Return all if <code>NULL</code>.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-append_triplet"></a><div class="section">
+<h3 id="method-append-triplet-">Method <code>append_triplet()</code><a class="anchor" aria-label="anchor" href="#method-append-triplet-"></a></h3>
+<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
+<p>append one more triplet to the regimen. Used by milestone-triggered
+crossover to stack a new <code>what</code>/<code>when</code>/<code>how</code> (with its own
+<code>earliest_crossover_calendar_time</code>) onto an existing regimen without
+overwriting earlier triplets. Triplets are executed in append order.</p><div class="section">
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">append_triplet</span><span class="op">(</span></span>
+<span>  <span class="va">what</span>,</span>
+<span>  <span class="va">when</span>,</span>
+<span>  <span class="va">how</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  earliest_crossover_calendar_time <span class="op">=</span> <span class="fl">0</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>what, when, how</code></dt>
+<dd><p>see <code><a href="regimen.html">regimen()</a></code>.</p></dd>
+
+
+<dt><code>...</code></dt>
+<dd><p>(optional) named arguments routed to <code>what</code>, <code>when</code>,
+and/or <code>how</code>.</p></dd>
+
+
+<dt><code>earliest_crossover_calendar_time</code></dt>
+<dd><p>numeric. Earliest calendar time
+for the appended triplet. A positive value marks it as a crossover.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div><p></p><hr><a id="method-Regimens-clone"></a><div class="section">
+<h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
+<p>The objects of this class are cloneable with this method.</p><div class="section">
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Regimens</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+<div class="section">
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

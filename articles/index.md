@@ -30,8 +30,6 @@
   Design](https://zhangh12.github.io/TrialSimulator/articles/enrichmentDesign.md):
 - [An Example of Fixed Design with Two Correlated
   Endpoints](https://zhangh12.github.io/TrialSimulator/articles/fixedDesign.md):
-- [Simulating More Than One
-  Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.md):
 - [Designs with Response-Adaptive
   Randomization](https://zhangh12.github.io/TrialSimulator/articles/responseAdaptive.md):
 - [Simulate Correlated Progression-Free Survival and Overall Survival

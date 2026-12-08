@@ -16,10 +16,10 @@ been triggered cannot be updated.
 Note that this function should only be called within action functions of
 milestones. It is users' responsibility to ensure that and
 TrialSimulator has no way to track it. Calling it before any
-milestone has been triggered is an error. Milestones are triggered in the
-order of time, so an update can change the order in which the remaining
-milestones are triggered. An updated triggering condition that is met
-before the current milestone stops the simulation with an error.
+milestone has been triggered is an error. Also note that milestones must
+trigger in their registration order: an updated triggering condition that
+makes a later-registered milestone fire before an earlier one stops the
+simulation with an error.
 This is a user-friendly wrapper of the member function of trial, i.e.,
 Trials$update_milestone(), which is used in vignettes. Users who
 are not familiar with the concept of classes may consider using this
@@ -40,10 +40,10 @@ been triggered cannot be updated.
 Note that this function should only be called within action functions of
 milestones. It is users' responsibility to ensure that and
 TrialSimulator has no way to track it. Calling it before any
-milestone has been triggered is an error. Milestones are triggered in the
-order of time, so an update can change the order in which the remaining
-milestones are triggered. An updated triggering condition that is met
-before the current milestone stops the simulation with an error.
+milestone has been triggered is an error. Also note that milestones must
+trigger in their registration order: an updated triggering condition that
+makes a later-registered milestone fire before an earlier one stops the
+simulation with an error.
 This is a user-friendly wrapper of the member function of trial, i.e.,
 Trials$update_milestone(), which is used in vignettes. Users who
 are not familiar with the concept of classes may consider using this
@@ -55,7 +55,7 @@ wrapper directly."><meta property="og:image" content="https://zhangh12.github.io
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,15 +80,10 @@ wrapper directly."><meta property="og:image" content="https://zhangh12.github.io
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
-    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -102,7 +97,7 @@ wrapper directly."><meta property="og:image" content="https://zhangh12.github.io
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Updating a Not-Yet-Triggered Milestone of a Trial</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/main/R/update_milestone.R" class="external-link"><code>R/update_milestone.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/update_milestone.R" class="external-link"><code>R/update_milestone.R</code></a></small>
       <div class="d-none name"><code>update_milestone.Rd</code></div>
     </div>
 
@@ -124,10 +119,10 @@ been triggered cannot be updated.</p>
 <p>Note that this function should only be called within action functions of
 milestones. It is users' responsibility to ensure that and
 <code>TrialSimulator</code> has no way to track it. Calling it before any
-milestone has been triggered is an error. Milestones are triggered in the
-order of time, so an update can change the order in which the remaining
-milestones are triggered. An updated triggering condition that is met
-before the current milestone stops the simulation with an error.</p>
+milestone has been triggered is an error. Also note that milestones must
+trigger in their registration order: an updated triggering condition that
+makes a later-registered milestone fire before an earlier one stops the
+simulation with an error.</p>
 <p>This is a user-friendly wrapper of the member function of trial, i.e.,
 <code>Trials$update_milestone()</code>, which is used in vignettes. Users who
 are not familiar with the concept of classes may consider using this
@@ -154,9 +149,9 @@ registered with the listener and not yet triggered.</p></dd>
 
 <dt id="arg-when">when<a class="anchor" aria-label="anchor" href="#arg-when"></a></dt>
 <dd><p>(optional) new triggering condition, an object returned by
-<code><a href="calendarTime.html">calendarTime()</a></code>, <code><a href="enrollment.html">enrollment()</a></code>, <code><a href="eventNumber.html">eventNumber()</a></code>,
-<code><a href="at.html">at()</a></code> or their combinations using <code>&amp;</code> and <code>|</code>. If
-<code>NULL</code>, the triggering condition is left unchanged.</p></dd>
+<code><a href="calendarTime.html">calendarTime()</a></code>, <code><a href="enrollment.html">enrollment()</a></code>, <code><a href="eventNumber.html">eventNumber()</a></code> or their
+combinations using <code>&amp;</code> and <code>|</code>. If <code>NULL</code>, the triggering
+condition is left unchanged.</p></dd>
 
 
 <dt id="arg-action">action<a class="anchor" aria-label="anchor" href="#arg-action"></a></dt>

@@ -31,11 +31,6 @@ earliest possible time for triggering a milestone:
   observed events for a given endpoint before triggering a milestone
   This condition can apply to specific arms or the entire trial.
 
-A fourth function, `at(trial, when)`, triggers a milestone of a trial
-based on another trial when more than one trial is simulated together.
-See the vignette [Simulating More Than One
-Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
-
 The following sections illustrate various ways to define milestone
 triggers using these functions, which could be passed to the argument
 `when` of
@@ -111,49 +106,3 @@ calendarTime(time = 6) &
 #>     Number of events (os) >= 320 in all arms in a trial. 
 #>     Number of events (pfs) >= 480 in all arms in a trial.
 ```
-
-## Combining conditions
-
-Conditions are combined with `&` and `|`. The result is a condition as
-well, so it can be combined further.
-
-- `A | B` is met when either of the two conditions is met, i.e., at the
-  earlier of the two times.
-- `A & B` is met when both conditions are met, i.e., at the later of the
-  two times.
-- If `&` and `|` are mixed without parentheses, `&` is applied first, as
-  in R: `A | B & C` is the same as `A | (B & C)`. Parentheses make the
-  order explicit, and are recommended.
-
-For example, suppose that in a simulated trial, condition `A` is met at
-month 10, `B` at month 18, and `C` at month 12.
-
-| Condition | Met at month | Why |
-|:---|:---|:---|
-| `A | B` | 10 | the earlier of 10 and 18 |
-| `A & B` | 18 | the later of 10 and 18 |
-| `A | B & C` | 10 | `B & C` is met at month 18; the earlier of 10 and 18 |
-| `(A | B) & C` | 12 | `A | B` is met at month 10; the later of 10 and 12 |
-
-A combined condition can be used wherever a condition is expected: in
-`when` of
-[`milestone()`](https://zhangh12.github.io/TrialSimulator/reference/milestone.md),
-and in `when` of
-[`update_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/update_milestone.md),
-which changes the condition of a milestone that is not triggered yet
-within an action function.
-
-Conditions created by
-[`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) are
-combined in the same way. See the vignette [Simulating More Than One
-Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html)
-for examples.
-
-## Order of milestones
-
-Milestones are triggered in the order of time, whatever the order in
-which they are registered with `listener$add_milestones()`. The order is
-determined as the trial goes, so it can differ between simulation
-replicates, e.g., a milestone at a fixed calendar time can come before
-or after an event-driven interim analysis. Milestones triggered at the
-same time are executed in the order of registration.

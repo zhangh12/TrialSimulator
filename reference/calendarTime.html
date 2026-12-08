@@ -23,7 +23,7 @@ TrialSimulator."><meta property="og:image" content="https://zhangh12.github.io/T
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,15 +48,10 @@ TrialSimulator."><meta property="og:image" content="https://zhangh12.github.io/T
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
-    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -70,7 +65,7 @@ TrialSimulator."><meta property="og:image" content="https://zhangh12.github.io/T
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Triggering Condition by Calendar Time</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/main/R/calendarTime.R" class="external-link"><code>R/calendarTime.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/calendarTime.R" class="external-link"><code>R/calendarTime.R</code></a></small>
       <div class="d-none name"><code>calendarTime.Rd</code></div>
     </div>
 
@@ -110,37 +105,27 @@ to learn how to define milestones when performing simulation using
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;Milestones&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Public:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     clone: function (deep = FALSE) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     get_name: function () </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     get_trigger_status: function () </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     initialize: function (name, type = name, trigger_condition, action = doNothing, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     mute: function (silent) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     reset: function () </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     set_action_function: function (action, action_args = list()) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     set_trigger_condition: function (trigger_condition) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     trigger_milestone: function (trial) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Private:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     action: function (trial, ...) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     action_args: list</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cancel: function (at) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cancelled_at: NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     execute_action: function (trial) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     get_action: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     get_cancelled_at: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     get_condition: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     get_name: function () </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     get_trigger_condition: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     get_trigger_status: function () </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     get_type: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     get_vain_waits: function (trial) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     is_cancelled: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     is_pending: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     is_waiting: function (trial) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     mute: function (silent) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     name: end of trial</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     original_action: function (trial, ...) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     original_action_args: list</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     original_trigger_condition: CalendarTimeCondition, Condition, R6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     probe_trigger_time: function (trial) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     probing: FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     reset: function () </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     set_action_function: function (action, action_args = list()) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     set_trigger_condition: function (trigger_condition) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     silent: FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     trigger_condition: CalendarTimeCondition, Condition, R6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     trigger_milestone: function (trial, data_lock_time = NULL) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     triggered: FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     type: end of trial</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     validate_action: function (action, dots, name) </span>

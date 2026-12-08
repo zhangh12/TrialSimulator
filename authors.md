@@ -7,15 +7,15 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/zhangh12/TrialSimulator/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/DESCRIPTION)
 
 Zhang H (2026). *TrialSimulator: Clinical Trial Simulator*. R package
-version 1.41.0, <https://zhangh12.github.io/TrialSimulator/>.
+version 1.39.0, <https://zhangh12.github.io/TrialSimulator/>.
 
     @Manual{,
       title = {TrialSimulator: Clinical Trial Simulator},
       author = {Han Zhang},
       year = {2026},
-      note = {R package version 1.41.0},
+      note = {R package version 1.39.0},
       url = {https://zhangh12.github.io/TrialSimulator/},
     }

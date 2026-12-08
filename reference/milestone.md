@@ -34,9 +34,8 @@ milestone(name, when, action = doNothing, ...)
   value returned from functions
   [`calendarTime()`](https://zhangh12.github.io/TrialSimulator/reference/calendarTime.md),
   [`enrollment()`](https://zhangh12.github.io/TrialSimulator/reference/enrollment.md),
-  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md),
-  [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) or
-  their logic combinations.
+  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md)
+  or their logic combinations.
 
 - action:
 

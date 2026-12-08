@@ -26,10 +26,6 @@ Register milestones and the conditions that trigger them.
   : Define a Listener
 - [`controller()`](https://zhangh12.github.io/TrialSimulator/reference/controller.md)
   : Define a Controller
-- [`sync()`](https://zhangh12.github.io/TrialSimulator/reference/sync.md)
-  : Run Trials Together
-- [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) :
-  Triggering Condition Based on Another Trial
 - [`calendarTime()`](https://zhangh12.github.io/TrialSimulator/reference/calendarTime.md)
   : Triggering Condition by Calendar Time
 - [`enrollment()`](https://zhangh12.github.io/TrialSimulator/reference/enrollment.md)
@@ -62,10 +58,6 @@ Methods called within action functions to adapt an ongoing trial.
   : Updating the Accrual Rate of a Trial at a Milestone
 - [`update_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/update_milestone.md)
   : Updating a Not-Yet-Triggered Milestone of a Trial
-- [`cancel_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/cancel_milestone.md)
-  : Cancelling Not-Yet-Triggered Milestones of a Trial
-- [`stop_trial()`](https://zhangh12.github.io/TrialSimulator/reference/stop_trial.md)
-  : Stopping a Trial
 
 ## Statistical analysis
 
@@ -142,7 +134,5 @@ Underlying classes; most users interact through the wrappers above.
   : Class of Listener
 - [`Controllers`](https://zhangh12.github.io/TrialSimulator/reference/Controllers.md)
   : Class of Controller
-- [`Syncs`](https://zhangh12.github.io/TrialSimulator/reference/Syncs.md)
-  : Class of Synchronized Controllers
 - [`Regimens`](https://zhangh12.github.io/TrialSimulator/reference/Regimens.md)
   : Class of Regimens

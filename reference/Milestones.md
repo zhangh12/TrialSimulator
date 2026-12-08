@@ -28,6 +28,20 @@ to create a milestone.
 
 - [`Milestones$new()`](#method-Milestones-new)
 
+- [`Milestones$get_name()`](#method-Milestones-get_name)
+
+- [`Milestones$set_trigger_condition()`](#method-Milestones-set_trigger_condition)
+
+- [`Milestones$set_action_function()`](#method-Milestones-set_action_function)
+
+- [`Milestones$get_trigger_status()`](#method-Milestones-get_trigger_status)
+
+- [`Milestones$reset()`](#method-Milestones-reset)
+
+- [`Milestones$trigger_milestone()`](#method-Milestones-trigger_milestone)
+
+- [`Milestones$mute()`](#method-Milestones-mute)
+
 - [`Milestones$clone()`](#method-Milestones-clone)
 
 ------------------------------------------------------------------------
@@ -64,6 +78,139 @@ initialize milestone
 - `...`:
 
   (optional) arguments of `action`.
+
+------------------------------------------------------------------------
+
+### Method `get_name()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+return name of milestone
+
+#### Usage
+
+    Milestones$get_name()
+
+------------------------------------------------------------------------
+
+### Method `set_trigger_condition()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+replace the trigger condition of a not-yet-triggered milestone. This is
+invoked by the listener when it applies an update requested through
+`Trials$update_milestone()` within an action function. The as-designed
+condition, frozen at construction, is restored by `reset()` between
+simulation replicates.
+
+#### Usage
+
+    Milestones$set_trigger_condition(trigger_condition)
+
+#### Arguments
+
+- `trigger_condition`:
+
+  an object of class `Condition`. See `trigger_condition` of
+  [`milestone()`](https://zhangh12.github.io/TrialSimulator/reference/milestone.md).
+
+------------------------------------------------------------------------
+
+### Method `set_action_function()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+replace the action function (and its fixed arguments) of a
+not-yet-triggered milestone. This is invoked by the listener when it
+applies an update requested through `Trials$update_milestone()` within
+an action function. The action in effect at construction is restored by
+`reset()` between simulation replicates.
+
+#### Usage
+
+    Milestones$set_action_function(action, action_args = list())
+
+#### Arguments
+
+- `action`:
+
+  function to execute when the milestone triggers. See `action` of
+  [`milestone()`](https://zhangh12.github.io/TrialSimulator/reference/milestone.md).
+
+- `action_args`:
+
+  named list. Fixed arguments of `action`, corresponding to `...` of
+  [`milestone()`](https://zhangh12.github.io/TrialSimulator/reference/milestone.md).
+
+------------------------------------------------------------------------
+
+### Method `get_trigger_status()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+return trigger status
+
+#### Usage
+
+    Milestones$get_trigger_status()
+
+------------------------------------------------------------------------
+
+### Method `reset()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+reset an milestone so that it can be triggered again. Usually, this is
+called before the controller of a trial can run additional replicates of
+simulation. If the trigger condition or the action was replaced in-run
+through `Trials$update_milestone()`, the as-designed version is restored
+so that every replicate starts from the original design.
+
+#### Usage
+
+    Milestones$reset()
+
+------------------------------------------------------------------------
+
+### Method `trigger_milestone()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+trigger an milestone (always TRUE) and execute action accordingly. It
+calls Trial\$get_data_lock_time() to lock data based on conditions
+implemented in Milestones\$trigger_condition. If time that meets the
+condition cannot be found, Trial\$get_data_lock_time() will throw an
+error and stop the program. This means that user needs to adjust their
+trigger_condition (e.g., target number of events (target_n_events) is
+impossible to reach).
+
+#### Usage
+
+    Milestones$trigger_milestone(trial)
+
+#### Arguments
+
+- `trial`:
+
+  a `Trial` object.
+
+------------------------------------------------------------------------
+
+### Method `mute()`
+
+**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
+
+mute all messages (not including warnings)
+
+#### Usage
+
+    Milestones$mute(silent)
+
+#### Arguments
+
+- `silent`:
+
+  logical.
 
 ------------------------------------------------------------------------
 
