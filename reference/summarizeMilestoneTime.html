@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,10 +32,15 @@
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
+    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -49,7 +54,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Summary of Milestone Time from Simulated Trials</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/summarizeMilestoneTime.R" class="external-link"><code>R/summarizeMilestoneTime.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.41.0/R/summarizeMilestoneTime.R" class="external-link"><code>R/summarizeMilestoneTime.R</code></a></small>
       <div class="d-none name"><code>summarizeMilestoneTime.Rd</code></div>
     </div>
 
@@ -77,8 +82,14 @@ run simulation under the <code>targets</code> framework).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame of class <code>milestone_time_summary</code>. It comes with a
-<code>plot</code> method for visualization.</p>
+    <p>A data frame of class <code>milestone_time_summary</code>, one row per
+milestone. It comes with a <code>plot</code> method for visualization.</p>
+<p>A milestone is not triggered in a replicate stopped by
+<code><a href="stop_trial.html">stop_trial()</a></code> before it, in which case its time is <code>Inf</code>.
+Column <code>triggered (%)</code> is the percentage of replicates in which
+the milestone is triggered. Columns <code>mean</code>, <code>median</code> and
+<code>sd</code> summarize its time in those replicates only, and <code>n</code> is
+their number.</p>
     </div>
 
     <div class="section level2">
@@ -126,8 +137,8 @@ run simulation under the <code>targets</code> framework).</p></dd>
 <span class="r-in"><span><span class="va">output</span> <span class="op">&lt;-</span> <span class="va">controller</span><span class="op">$</span><span class="fu">get_output</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">time</span> <span class="op">&lt;-</span> <span class="fu">summarizeMilestoneTime</span><span class="op">(</span><span class="va">output</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">time</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        milestone     mean   median        sd  n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 final analysis 15.81474 15.82381 0.3216669 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        milestone     mean   median        sd  n triggered (%)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 final analysis 15.81474 15.82381 0.3216669 10           100</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">time</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="summarizeMilestoneTime-1.png" alt="" width="700" height="433"></span>

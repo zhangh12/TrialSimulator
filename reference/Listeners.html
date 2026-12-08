@@ -10,12 +10,7 @@ useful to end users.
 $add_milestones() register milestone(s) with the listener.
 $get_milestone_names() return names of registered milestones.
 
-
-Internal machinery. The remaining public methods
-($monitor(), $mute() and $reset()) are public only
-because they are invoked on a listener object by other components of the
-package (controllers), which R6 cannot grant through private members.
-Users should not call them directly."><meta property="og:description" content="Create a class of listener. A listener monitors the trial while checking
+"><meta property="og:description" content="Create a class of listener. A listener monitors the trial while checking
 condition of pre-defined milestones. Actions are triggered and executed
 automatically.
 Public methods in this R6 class are used in developing
@@ -26,12 +21,7 @@ useful to end users.
 $add_milestones() register milestone(s) with the listener.
 $get_milestone_names() return names of registered milestones.
 
-
-Internal machinery. The remaining public methods
-($monitor(), $mute() and $reset()) are public only
-because they are invoked on a listener object by other components of the
-package (controllers), which R6 cannot grant through private members.
-Users should not call them directly."><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
+"><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -39,7 +29,7 @@ Users should not call them directly."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,10 +54,15 @@ Users should not call them directly."><meta property="og:image" content="https:/
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
+    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -81,7 +76,7 @@ Users should not call them directly."><meta property="og:image" content="https:/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Class of Listener</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/Listeners.R" class="external-link"><code>R/Listeners.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.41.0/R/Listeners.R" class="external-link"><code>R/Listeners.R</code></a></small>
       <div class="d-none name"><code>Listeners.Rd</code></div>
     </div>
 
@@ -95,12 +90,7 @@ public methods. However, only the public methods in the list below are
 useful to end users.</p>
 <ul><li><p><code>$add_milestones()</code> register milestone(s) with the listener.</p></li>
 <li><p><code>$get_milestone_names()</code> return names of registered milestones.</p></li>
-</ul><p><strong>Internal machinery.</strong> The remaining public methods
-(<code>$monitor()</code>, <code>$mute()</code> and <code>$reset()</code>) are public only
-because they are invoked on a listener object by other components of the
-package (controllers), which R6 cannot grant through private members.
-Users should not call them directly.</p>
-    </div>
+</ul></div>
 
 
     <div class="section level2">
@@ -116,9 +106,6 @@ Users should not call them directly.</p>
 <ul><li><p><a href="#method-Listeners-new"><code>Listeners$new()</code></a></p></li>
 <li><p><a href="#method-Listeners-add_milestones"><code>Listeners$add_milestones()</code></a></p></li>
 <li><p><a href="#method-Listeners-get_milestone_names"><code>Listeners$get_milestone_names()</code></a></p></li>
-<li><p><a href="#method-Listeners-monitor"><code>Listeners$monitor()</code></a></p></li>
-<li><p><a href="#method-Listeners-mute"><code>Listeners$mute()</code></a></p></li>
-<li><p><a href="#method-Listeners-reset"><code>Listeners$reset()</code></a></p></li>
 <li><p><a href="#method-Listeners-clone"><code>Listeners$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-Listeners-new"></a><div class="section">
 <h3 id="method-new-">Method <code>new()</code><a class="anchor" aria-label="anchor" href="#method-new-"></a></h3>
@@ -138,10 +125,10 @@ Users should not call them directly.</p>
 
 </div><p></p><hr><a id="method-Listeners-add_milestones"></a><div class="section">
 <h3 id="method-add-milestones-">Method <code>add_milestones()</code><a class="anchor" aria-label="anchor" href="#method-add-milestones-"></a></h3>
-<p>register milestones with listener. Order in <code>...</code> matter
-as they are scanned and triggered in that order. It is users'
-responsibility to use reasonable order when calling this function,
-otherwise, the result of <code>Listeners$monitor()</code> can be problematic.</p><div class="section">
+<p>register milestones with listener. Milestones are triggered in the
+order of time, which is determined as the trial goes, so they can be
+registered in any order. Milestones triggered at the same time are
+executed in the order of registration.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Listeners</span><span class="op">$</span><span class="fu">add_milestones</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
@@ -176,61 +163,15 @@ otherwise, the result of <code>Listeners$monitor()</code> can be problematic.</p
 </div>
 
 
-</div><p></p><hr><a id="method-Listeners-monitor"></a><div class="section">
-<h3 id="method-monitor-">Method <code>monitor()</code><a class="anchor" aria-label="anchor" href="#method-monitor-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>scan, check, and trigger registered milestones.
-Milestones are triggered in the order when calling
-<code>Listener$add_milestones</code>.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Listeners</span><span class="op">$</span><span class="fu">monitor</span><span class="op">(</span><span class="va">trial</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>trial</code></dt>
-<dd><p>a <code>Trial</code> object.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div><p></p><hr><a id="method-Listeners-mute"></a><div class="section">
-<h3 id="method-mute-">Method <code>mute()</code><a class="anchor" aria-label="anchor" href="#method-mute-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>mute all messages (not including warnings)</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Listeners</span><span class="op">$</span><span class="fu">mute</span><span class="op">(</span><span class="va">silent</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>silent</code></dt>
-<dd><p>logical.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div><p></p><hr><a id="method-Listeners-reset"></a><div class="section">
-<h3 id="method-reset-">Method <code>reset()</code><a class="anchor" aria-label="anchor" href="#method-reset-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>reset all milestones registered to the listener. Usually, this is called
-before a controller can run additional replicates of simulation.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Listeners</span><span class="op">$</span><span class="fu">reset</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-
 </div><p></p><hr><a id="method-Listeners-clone"></a><div class="section">
 <h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Listeners</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

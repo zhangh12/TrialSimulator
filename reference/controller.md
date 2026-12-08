@@ -10,6 +10,10 @@ endpoints, arms, and other settings of a trial, while the listener
 object monitors trials to triggered pre-defined milestones and execute
 action functions. See vignettes of this package for more examples.
 
+To run trials of several controllers together, on the same calendar
+time, see
+[`sync()`](https://zhangh12.github.io/TrialSimulator/reference/sync.md).
+
 ## Usage
 
 ``` r

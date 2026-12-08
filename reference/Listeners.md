@@ -13,12 +13,6 @@ to end users.
 
 - `$get_milestone_names()` return names of registered milestones.
 
-**Internal machinery.** The remaining public methods (`$monitor()`,
-`$mute()` and `$reset()`) are public only because they are invoked on a
-listener object by other components of the package (controllers), which
-R6 cannot grant through private members. Users should not call them
-directly.
-
 ## Value
 
 an `R6Class` generator object; use
@@ -34,12 +28,6 @@ to create a listener.
 - [`Listeners$add_milestones()`](#method-Listeners-add_milestones)
 
 - [`Listeners$get_milestone_names()`](#method-Listeners-get_milestone_names)
-
-- [`Listeners$monitor()`](#method-Listeners-monitor)
-
-- [`Listeners$mute()`](#method-Listeners-mute)
-
-- [`Listeners$reset()`](#method-Listeners-reset)
 
 - [`Listeners$clone()`](#method-Listeners-clone)
 
@@ -63,10 +51,10 @@ initialize a listener
 
 ### Method `add_milestones()`
 
-register milestones with listener. Order in `...` matter as they are
-scanned and triggered in that order. It is users' responsibility to use
-reasonable order when calling this function, otherwise, the result of
-`Listeners$monitor()` can be problematic.
+register milestones with listener. Milestones are triggered in the order
+of time, which is determined as the trial goes, so they can be
+registered in any order. Milestones triggered at the same time are
+executed in the order of registration.
 
 #### Usage
 
@@ -99,56 +87,6 @@ return names of registered milestones
 #### Usage
 
     Listeners$get_milestone_names()
-
-------------------------------------------------------------------------
-
-### Method `monitor()`
-
-**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
-
-scan, check, and trigger registered milestones. Milestones are triggered
-in the order when calling `Listener$add_milestones`.
-
-#### Usage
-
-    Listeners$monitor(trial)
-
-#### Arguments
-
-- `trial`:
-
-  a `Trial` object.
-
-------------------------------------------------------------------------
-
-### Method `mute()`
-
-**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
-
-mute all messages (not including warnings)
-
-#### Usage
-
-    Listeners$mute(silent)
-
-#### Arguments
-
-- `silent`:
-
-  logical.
-
-------------------------------------------------------------------------
-
-### Method `reset()`
-
-**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
-
-reset all milestones registered to the listener. Usually, this is called
-before a controller can run additional replicates of simulation.
-
-#### Usage
-
-    Listeners$reset()
 
 ------------------------------------------------------------------------
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,10 +32,15 @@
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
+    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -49,9 +54,55 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.41.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.41.0" id="trialsimulator-1410">TrialSimulator 1.41.0<a class="anchor" aria-label="anchor" href="#trialsimulator-1410"></a></h2>
+<div class="section level3">
+<h3 id="updates-1-41-0">Updates<a class="anchor" aria-label="anchor" href="#updates-1-41-0"></a></h3>
+<ul><li>New function <code><a href="../reference/sync.html">sync()</a></code> runs trials of several controllers together on the same calendar time, e.g., <code>sync(controller(trial1, listener1), controller(trial2, listener2))$run(n = 1000)</code>. Milestones of all trials are triggered in the order of time, and outputs stay in the controllers. Parallel execution is supported.</li>
+<li>New condition <code><a href="../reference/at.html">at()</a></code> triggers a milestone of a trial based on another trial in <code><a href="../reference/sync.html">sync()</a></code>: when a milestone of that trial is triggered, e.g., <code>at('T1', 'interim')</code>, or when a condition is met in that trial, e.g., <code>at('T1', enrollment(n = 300))</code>. A trial should update or cancel a milestone waiting for a trial that is stopped by <code><a href="../reference/stop_trial.html">stop_trial()</a></code> when that trial is stopped, otherwise the simulation stops with an error.</li>
+<li>
+<code>get_custom_data()</code> and <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> have a new argument <code>from</code> to read custom data saved by another trial in <code><a href="../reference/sync.html">sync()</a></code>, e.g., a decision made at its interim analysis.</li>
+<li>New function <code><a href="../reference/cancel_milestone.html">cancel_milestone()</a></code> cancels milestones that are not triggered yet within an action function. Their time is saved as <code>Inf</code>.</li>
+<li>New vignette <a href="https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html">Simulating More Than One Trial</a>.</li>
+<li>Column <code>triggered</code> of <code><a href="../reference/summarizeMilestoneTime.html">summarizeMilestoneTime()</a></code> is renamed <code>triggered (%)</code>, and is now the percentage of replicates in which a milestone is triggered.</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> of <code><a href="../reference/summarizeMilestoneTime.html">summarizeMilestoneTime()</a></code> shows labels of milestones horizontally, and wraps long ones.</li>
+<li>Methods of classes <code>Trials</code>, <code>Listeners</code>, <code>Milestones</code>, <code>Arms</code>, <code>Endpoints</code> and <code>Regimens</code> documented as internal machinery are no longer public, e.g., <code>Trials$event_plot()</code> and <code>Trials$reset()</code>; methods for users are unchanged.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-41-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-41-0"></a></h3>
+<ul><li>The warning about a data snapshot without any event or readout is now raised whenever it applies. It used to be raised only if no enrolled patient had been followed.</li>
+<li>Messages and errors of <code><a href="../reference/stop_trial.html">stop_trial()</a></code>, <code><a href="../reference/update_milestone.html">update_milestone()</a></code>, <code><a href="../reference/stop_followup.html">stop_followup()</a></code> and <code><a href="../reference/update_accrual_rate.html">update_accrual_rate()</a></code> now name the milestone whose action function calls them when milestones are triggered at the same time. They used to name the first of those milestones.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.40.0" id="trialsimulator-1400">TrialSimulator 1.40.0<a class="anchor" aria-label="anchor" href="#trialsimulator-1400"></a></h2>
+<div class="section level3">
+<h3 id="updates-1-40-0">Updates<a class="anchor" aria-label="anchor" href="#updates-1-40-0"></a></h3>
+<ul><li>Milestones are now triggered in the order of time, whatever the order of registration in <code>add_milestones()</code>. The order is determined as the trial goes and can differ between replicates. Milestones registered in the order of time give the same results as before.</li>
+<li>New function <code><a href="../reference/stop_trial.html">stop_trial()</a></code> stops a trial at the current milestone. Milestones that are not yet triggered are skipped, and their time is saved as <code>Inf</code> in the output.</li>
+<li>A milestone triggered before the first patient is enrolled no longer raises the warning about a data snapshot without event.</li>
+<li>
+<code><a href="../reference/summarizeMilestoneTime.html">summarizeMilestoneTime()</a></code> reports the proportion of replicates in which a milestone is triggered in a new column <code>triggered</code>, and summarizes its time in those replicates.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.39.1" id="trialsimulator-1391">TrialSimulator 1.39.1<a class="anchor" aria-label="anchor" href="#trialsimulator-1391"></a></h2>
+<div class="section level3">
+<h3 id="updates-1-39-1">Updates<a class="anchor" aria-label="anchor" href="#updates-1-39-1"></a></h3>
+<ul><li>
+<code><a href="../reference/resize.html">resize()</a></code> can now reduce the sample size, down to the number of patients enrolled by the current milestone. Resizing to that number stops enrollment while enrolled patients are still followed.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-39-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-39-1"></a></h3>
+<ul><li>A milestone can now be triggered before the first patient is enrolled, e.g., when accrual starts with a pause. It used to fail with an obscure error.</li>
+<li>
+<code><a href="../reference/resize.html">resize()</a></code> now enrolls the added patients after the current milestone. They used to be enrolled in the past when planned enrollment was completed before the milestone.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.39.0" id="trialsimulator-1390">TrialSimulator 1.39.0<a class="anchor" aria-label="anchor" href="#trialsimulator-1390"></a></h2><p class="text-muted">CRAN release: 2026-10-09</p>
 <div class="section level3">

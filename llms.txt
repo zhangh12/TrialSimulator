@@ -25,14 +25,16 @@ full trial life cycle.
 ## Shiny App
 
 An online version of this app, `TrialDesigner`, is hosted on
-[shinyapps.io](https://bx7ttm-han-zhang.shinyapps.io/TrialDesigner/).
+[shinyapps.io](https://bx7ttm-han-zhang.shinyapps.io/TrialDesigner2/).
 This app is still under development.
 
-## Validation
+## Talks
 
-The validation documents for this R package are hosted
-[here](https://github.com/zhangh12/TrialSimulatorDocuments) and are
-continuously updated.
+- **Simulating Modern Clinical Trial in R: A Versatile Framework for
+  Complex and Adaptive Trial Designs.** Short course, 2026 NIC-ASA &
+  ICSA Midwest Chapter Joint Fall Meeting, Northbrook, IL, October
+  15, 2026.
+  [Slides](https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/)
 
 ## Installation
 
@@ -122,6 +124,9 @@ we recommend reading the following vignettes in order:
     switching](https://zhangh12.github.io/TrialSimulator/articles/dynamicTreatmentSwitching.html)
   - [Crossover at
     milestone](https://zhangh12.github.io/TrialSimulator/articles/crossoverAtMilestone.html)
+- Examples: more than one trial
+  - [Trials that depend on each other or compete for
+    patients](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html)
 - Built-in methods supported in `TrialSimulator`
   - [Wrapper functions of common statistical methods for estimating
     treatment
@@ -163,6 +168,10 @@ Register milestones and the conditions that trigger them.
   : Define a Listener
 - [`controller()`](https://zhangh12.github.io/TrialSimulator/reference/controller.md)
   : Define a Controller
+- [`sync()`](https://zhangh12.github.io/TrialSimulator/reference/sync.md)
+  : Run Trials Together
+- [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) :
+  Triggering Condition Based on Another Trial
 - [`calendarTime()`](https://zhangh12.github.io/TrialSimulator/reference/calendarTime.md)
   : Triggering Condition by Calendar Time
 - [`enrollment()`](https://zhangh12.github.io/TrialSimulator/reference/enrollment.md)
@@ -195,6 +204,10 @@ Methods called within action functions to adapt an ongoing trial.
   : Updating the Accrual Rate of a Trial at a Milestone
 - [`update_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/update_milestone.md)
   : Updating a Not-Yet-Triggered Milestone of a Trial
+- [`cancel_milestone()`](https://zhangh12.github.io/TrialSimulator/reference/cancel_milestone.md)
+  : Cancelling Not-Yet-Triggered Milestones of a Trial
+- [`stop_trial()`](https://zhangh12.github.io/TrialSimulator/reference/stop_trial.md)
+  : Stopping a Trial
 
 ## Statistical analysis
 
@@ -271,6 +284,8 @@ Underlying classes; most users interact through the wrappers above.
   : Class of Listener
 - [`Controllers`](https://zhangh12.github.io/TrialSimulator/reference/Controllers.md)
   : Class of Controller
+- [`Syncs`](https://zhangh12.github.io/TrialSimulator/reference/Syncs.md)
+  : Class of Synchronized Controllers
 - [`Regimens`](https://zhangh12.github.io/TrialSimulator/reference/Regimens.md)
   : Class of Regimens
 
@@ -306,6 +321,8 @@ Underlying classes; most users interact through the wrappers above.
   Design](https://zhangh12.github.io/TrialSimulator/articles/enrichmentDesign.md):
 - [An Example of Fixed Design with Two Correlated
   Endpoints](https://zhangh12.github.io/TrialSimulator/articles/fixedDesign.md):
+- [Simulating More Than One
+  Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.md):
 - [Designs with Response-Adaptive
   Randomization](https://zhangh12.github.io/TrialSimulator/articles/responseAdaptive.md):
 - [Simulate Correlated Progression-Free Survival and Overall Survival

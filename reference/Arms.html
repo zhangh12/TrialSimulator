@@ -13,13 +13,7 @@ example data of its endpoints.
 In addition, $generate_data() and $get_endpoints() are for
 exploratory purpose only. They appear in examples and vignettes to help
 users understand how this class works, but they are not needed at all in
-formal simulation once users know how to use this package.
-Internal machinery. The remaining public methods
-($get_name(), $get_endpoints_name(), $has_endpoint()
-and $update_endpoint_generator()) are public only because they are
-invoked on an arm object by other components of the package (trials),
-which R6 cannot grant through private members. Users should not call them
-directly."><meta property="og:description" content="Create a class of arm.
+formal simulation once users know how to use this package."><meta property="og:description" content="Create a class of arm.
 Public methods in this R6 class are used in developing
 this package. Thus, we have to export the whole R6 class which exposures all
 public methods. However, only the public methods in the list below are
@@ -33,13 +27,7 @@ example data of its endpoints.
 In addition, $generate_data() and $get_endpoints() are for
 exploratory purpose only. They appear in examples and vignettes to help
 users understand how this class works, but they are not needed at all in
-formal simulation once users know how to use this package.
-Internal machinery. The remaining public methods
-($get_name(), $get_endpoints_name(), $has_endpoint()
-and $update_endpoint_generator()) are public only because they are
-invoked on an arm object by other components of the package (trials),
-which R6 cannot grant through private members. Users should not call them
-directly."><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
+formal simulation once users know how to use this package."><meta property="og:image" content="https://zhangh12.github.io/TrialSimulator/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -47,7 +35,7 @@ directly."><meta property="og:image" content="https://zhangh12.github.io/TrialSi
 
     <a class="navbar-brand me-2" href="../index.html">TrialSimulator</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.39.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.41.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,10 +60,15 @@ directly."><meta property="og:image" content="https://zhangh12.github.io/TrialSi
     <li><a class="dropdown-item" href="../articles/dynamicTreatmentSwitching.html">Simulate Trials with Dynamic Treatment Switching</a></li>
     <li><a class="dropdown-item" href="../articles/enrichmentDesign.html">An Example of Simulating a Trial with Adaptive Enrichment Design</a></li>
     <li><a class="dropdown-item" href="../articles/fixedDesign.html">An Example of Fixed Design with Two Correlated Endpoints</a></li>
+    <li><a class="dropdown-item" href="../articles/multipleTrials.html">Simulating More Than One Trial</a></li>
     <li><a class="dropdown-item" href="../articles/responseAdaptive.html">Designs with Response-Adaptive Randomization</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsGumbel.html">Simulate Correlated Progression-Free Survival and Overall Survival Using a Gumbel Copula</a></li>
     <li><a class="dropdown-item" href="../articles/simulatePfsAndOsIdm.html">Simulate Correlated Progression-Free Survival and Overall Survival as Endpoints Under Illness-Death Model</a></li>
     <li><a class="dropdown-item" href="../articles/wrappers.html">Wrapper Functions of Common Statistical Methods in TrialSimulator</a></li>
+  </ul></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-talks" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Talks</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-talks"><li><a class="dropdown-item" href="https://zhangh12.github.io/TrialSimulator/talks/2026-nic-asa/">Short course: Simulating Modern Clinical Trial in R (NIC-ASA &amp; ICSA Midwest, Oct 2026)</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -89,7 +82,7 @@ directly."><meta property="og:image" content="https://zhangh12.github.io/TrialSi
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Class of Arm</h1>
-      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.39.0/R/Arms.R" class="external-link"><code>R/Arms.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/zhangh12/TrialSimulator/blob/v1.41.0/R/Arms.R" class="external-link"><code>R/Arms.R</code></a></small>
       <div class="d-none name"><code>Arms.Rd</code></div>
     </div>
 
@@ -106,12 +99,6 @@ example data of its endpoints.</p></li>
 exploratory purpose only. They appear in examples and vignettes to help
 users understand how this class works, but they are not needed at all in
 formal simulation once users know how to use this package.</p>
-<p><strong>Internal machinery.</strong> The remaining public methods
-(<code>$get_name()</code>, <code>$get_endpoints_name()</code>, <code>$has_endpoint()</code>
-and <code>$update_endpoint_generator()</code>) are public only because they are
-invoked on an arm object by other components of the package (trials),
-which R6 cannot grant through private members. Users should not call them
-directly.</p>
     </div>
 
 
@@ -127,11 +114,7 @@ directly.</p>
 
 <ul><li><p><a href="#method-Arms-new"><code>Arms$new()</code></a></p></li>
 <li><p><a href="#method-Arms-add_endpoints"><code>Arms$add_endpoints()</code></a></p></li>
-<li><p><a href="#method-Arms-get_name"><code>Arms$get_name()</code></a></p></li>
-<li><p><a href="#method-Arms-has_endpoint"><code>Arms$has_endpoint()</code></a></p></li>
 <li><p><a href="#method-Arms-get_endpoints"><code>Arms$get_endpoints()</code></a></p></li>
-<li><p><a href="#method-Arms-get_endpoints_name"><code>Arms$get_endpoints_name()</code></a></p></li>
-<li><p><a href="#method-Arms-update_endpoint_generator"><code>Arms$update_endpoint_generator()</code></a></p></li>
 <li><p><a href="#method-Arms-generate_data"><code>Arms$generate_data()</code></a></p></li>
 <li><p><a href="#method-Arms-print"><code>Arms$print()</code></a></p></li>
 <li><p><a href="#method-Arms-clone"><code>Arms$clone()</code></a></p></li>
@@ -196,77 +179,23 @@ specified in <code>...</code>.</p></dd>
 </div>
 
 
-</div><p></p><hr><a id="method-Arms-get_name"></a><div class="section">
-<h3 id="method-get-name-">Method <code>get_name()</code><a class="anchor" aria-label="anchor" href="#method-get-name-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>return name of arm.</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">get_name</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-
-</div><p></p><hr><a id="method-Arms-has_endpoint"></a><div class="section">
-<h3 id="method-has-endpoint-">Method <code>has_endpoint()</code><a class="anchor" aria-label="anchor" href="#method-has-endpoint-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>check if the arm has any endpoint. Return <code>TRUE</code> or <code>FALSE</code>.</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">has_endpoint</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-
 </div><p></p><hr><a id="method-Arms-get_endpoints"></a><div class="section">
 <h3 id="method-get-endpoints-">Method <code>get_endpoints()</code><a class="anchor" aria-label="anchor" href="#method-get-endpoints-"></a></h3>
 <p>return a list of endpoints in the arm.</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">get_endpoints</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 
-</div><p></p><hr><a id="method-Arms-get_endpoints_name"></a><div class="section">
-<h3 id="method-get-endpoints-name-">Method <code>get_endpoints_name()</code><a class="anchor" aria-label="anchor" href="#method-get-endpoints-name-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>return name of endpoints registered to the arm.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">get_endpoints_name</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-
-</div><p></p><hr><a id="method-Arms-update_endpoint_generator"></a><div class="section">
-<h3 id="method-update-endpoint-generator-">Method <code>update_endpoint_generator()</code><a class="anchor" aria-label="anchor" href="#method-update-endpoint-generator-"></a></h3>
-<p><strong>INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.</strong></p>
-<p>update generator of an endpoint object</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">update_endpoint_generator</span><span class="op">(</span><span class="va">endpoint_name</span>, <span class="va">generator</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-<div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>endpoint_name</code></dt>
-<dd><p>character. A vector of endpoint names whose
-generator is updated.</p></dd>
-
-
-<dt><code>generator</code></dt>
-<dd><p>a random number generation (RNG) function.
-See <code>generator</code> of <code><a href="endpoint.html">endpoint()</a></code>.</p></dd>
-
-
-<dt><code>...</code></dt>
-<dd><p>optional arguments for <code>generator</code>.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
 </div><p></p><hr><a id="method-Arms-generate_data"></a><div class="section">
 <h3 id="method-generate-data-">Method <code>generate_data()</code><a class="anchor" aria-label="anchor" href="#method-generate-data-"></a></h3>
 <p>generate arm data.</p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">generate_data</span><span class="op">(</span><span class="va">n_patients_in_arm</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>n_patients_in_arm</code></dt>
 <dd><p>integer.
 Number of patients randomized to the arm.</p></dd>
@@ -278,12 +207,12 @@ Number of patients randomized to the arm.</p></dd>
 </div><p></p><hr><a id="method-Arms-print"></a><div class="section">
 <h3 id="method-print-">Method <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code><a class="anchor" aria-label="anchor" href="#method-print-"></a></h3>
 <p>print an arm.</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span>categorical_vars <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>categorical_vars</code></dt>
 <dd><p>character vector of categorical variables.
 This can be used to specify variables with limited distinct (numeric)
@@ -296,12 +225,12 @@ values as categorical variables in summary report.</p></dd>
 </div><p></p><hr><a id="method-Arms-clone"></a><div class="section">
 <h3 id="method-clone-">Method <code>clone()</code><a class="anchor" aria-label="anchor" href="#method-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Arms</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
 <div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

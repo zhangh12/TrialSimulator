@@ -345,6 +345,12 @@ in R console.
 
   - retrieved later by calling `trial$get(name)`.
 
+  - when more than one trial is simulated together, custom data saved by
+    another trial is read by `trial$get_custom_data(name, from = )`,
+    with `from` being the name of that trial. See the vignette
+    [Simulating More Than One
+    Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
+
   - to update an existing entry, e.g., when carrying an evolving object
     across milestones, call it with `overwrite = TRUE`.
 
@@ -601,11 +607,13 @@ Adaptations that are currently supported are summarized below:
 | Add an arm | `trial$add_arms()` | adaptive platform trials |
 | Update sample ratio | `trial$update_sample_ratio()` | response-adaptive design |
 | Extend a trial | `trial$update_milestone()` + `trial$stop_followup()` | actual patient or event accrual is slower than expected |
-| Increase sample size[^1] | `trial$resize()` | sample size reassessment |
+| Change sample size[^1] | `trial$resize()` | sample size reassessment; stop enrollment |
 | Eliminate sub-population | `trial$update_generator()` | enrichment design; data model changes over time |
 | Stop follow-up | `trial$stop_followup()` | treatment discontinuation; enrichment design; stop following a sub-population after interim decision; independent cohorts for, e.g., combination test |
 | Update accrual rate | `trial$update_accrual_rate()` | revise accrual after dose selection or enrichment; pause and resume enrollment at a milestone |
 | Update a milestone | `trial$update_milestone()` | postpone the final analysis by raising its target event number, or switch its triggering condition, when conditional power at an interim is low |
+| Cancel a milestone | `trial$cancel_milestone()` | skip an analysis that is no longer needed after a decision made at an earlier milestone |
+| Stop a trial | `trial$stop_trial()` | binding futility or efficacy stop; later milestones are not triggered |
 
 Note that functions in the table above are member functions of `Trials`
 object. Users who are not familiar with the concept of classes may

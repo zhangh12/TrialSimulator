@@ -19,10 +19,10 @@ been triggered cannot be updated.
 Note that this function should only be called within action functions of
 milestones. It is users' responsibility to ensure that and
 `TrialSimulator` has no way to track it. Calling it before any milestone
-has been triggered is an error. Also note that milestones must trigger
-in their registration order: an updated triggering condition that makes
-a later-registered milestone fire before an earlier one stops the
-simulation with an error.
+has been triggered is an error. Milestones are triggered in the order of
+time, so an update can change the order in which the remaining
+milestones are triggered. An updated triggering condition that is met
+before the current milestone stops the simulation with an error.
 
 This is a user-friendly wrapper of the member function of trial, i.e.,
 `Trials$update_milestone()`, which is used in vignettes. Users who are
@@ -52,8 +52,9 @@ update_milestone(trial, name, when = NULL, action = NULL, ...)
   (optional) new triggering condition, an object returned by
   [`calendarTime()`](https://zhangh12.github.io/TrialSimulator/reference/calendarTime.md),
   [`enrollment()`](https://zhangh12.github.io/TrialSimulator/reference/enrollment.md),
-  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md)
-  or their combinations using `&` and `|`. If `NULL`, the triggering
+  [`eventNumber()`](https://zhangh12.github.io/TrialSimulator/reference/eventNumber.md),
+  [`at()`](https://zhangh12.github.io/TrialSimulator/reference/at.md) or
+  their combinations using `&` and `|`. If `NULL`, the triggering
   condition is left unchanged.
 
 - action:

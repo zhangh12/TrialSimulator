@@ -20,8 +20,15 @@ summarizeMilestoneTime(output)
 
 ## Value
 
-A data frame of class `milestone_time_summary`. It comes with a `plot`
-method for visualization.
+A data frame of class `milestone_time_summary`, one row per milestone.
+It comes with a `plot` method for visualization.
+
+A milestone is not triggered in a replicate stopped by
+[`stop_trial()`](https://zhangh12.github.io/TrialSimulator/reference/stop_trial.md)
+before it, in which case its time is `Inf`. Column `triggered (%)` is
+the percentage of replicates in which the milestone is triggered.
+Columns `mean`, `median` and `sd` summarize its time in those replicates
+only, and `n` is their number.
 
 ## Examples
 
@@ -69,8 +76,8 @@ controller$run(n = 10, plot_event = FALSE, silent = TRUE)
 output <- controller$get_output()
 time <- summarizeMilestoneTime(output)
 time
-#>        milestone     mean   median        sd  n
-#> 1 final analysis 15.81474 15.82381 0.3216669 10
+#>        milestone     mean   median        sd  n triggered (%)
+#> 1 final analysis 15.81474 15.82381 0.3216669 10           100
 
 plot(time)
 
