@@ -124,6 +124,9 @@ we recommend reading the following vignettes in order:
     switching](https://zhangh12.github.io/TrialSimulator/articles/dynamicTreatmentSwitching.html)
   - [Crossover at
     milestone](https://zhangh12.github.io/TrialSimulator/articles/crossoverAtMilestone.html)
+- Examples: more than one trial
+  - [Trials that depend on each other or compete for
+    patients](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html)
 - Built-in methods supported in `TrialSimulator`
   - [Wrapper functions of common statistical methods for estimating
     treatment

@@ -16,12 +16,6 @@ are for exploratory purpose only. They appear in examples and vignettes
 to help users understand how this class works, but they are not needed
 at all in formal simulation once users know how to use this package.
 
-**Internal machinery.** The remaining public methods (`$get_uid()` and
-`$update_generator()`) are public only because they are invoked on an
-endpoint object by other components of the package (arms), which R6
-cannot grant through private members. Users should not call them
-directly.
-
 ## Value
 
 an `R6Class` generator object; use
@@ -37,10 +31,6 @@ to create endpoints.
 - [`Endpoints$test_generator()`](#method-Endpoints-test_generator)
 
 - [`Endpoints$get_generator()`](#method-Endpoints-get_generator)
-
-- [`Endpoints$update_generator()`](#method-Endpoints-update_generator)
-
-- [`Endpoints$get_uid()`](#method-Endpoints-get_uid)
 
 - [`Endpoints$get_name()`](#method-Endpoints-get_name)
 
@@ -158,41 +148,6 @@ return random number generator of an endpoint
 #### Usage
 
     Endpoints$get_generator()
-
-------------------------------------------------------------------------
-
-### Method [`update_generator()`](https://zhangh12.github.io/TrialSimulator/reference/update_generator.md)
-
-**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
-
-update endpoint generator
-
-#### Usage
-
-    Endpoints$update_generator(generator, ...)
-
-#### Arguments
-
-- `generator`:
-
-  a random number generation (RNG) function. See `generator` of
-  [`endpoint()`](https://zhangh12.github.io/TrialSimulator/reference/endpoint.md).
-
-- `...`:
-
-  optional arguments for `generator`.
-
-------------------------------------------------------------------------
-
-### Method `get_uid()`
-
-**INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.**
-
-return uid
-
-#### Usage
-
-    Endpoints$get_uid()
 
 ------------------------------------------------------------------------
 

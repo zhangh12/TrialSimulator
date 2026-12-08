@@ -23,4 +23,7 @@ plot(x, ...)
 ## Value
 
 no return value, called to display a boxplot of milestone triggering
-times.
+times. Replicates in which a milestone is not triggered are excluded for
+that milestone, and the percentage of replicates in which it is
+triggered is shown in its label if lower than 100%. Long labels are
+wrapped at spaces.
