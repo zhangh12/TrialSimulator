@@ -11,7 +11,8 @@ milestone(name, when, action = doNothing, ...)
 
 \item{when}{condition to check if this milestone should be
 triggered. It taks value returned from functions \code{calendarTime()},
-\code{enrollment()}, \code{eventNumber()} or their logic combinations.}
+\code{enrollment()}, \code{eventNumber()}, \code{at()} or their logic
+combinations.}
 
 \item{action}{function to execute when the milestone triggers.
 If no action to be executed but simply need to record triggering time and

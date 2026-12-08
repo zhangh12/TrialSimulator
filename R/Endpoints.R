@@ -19,12 +19,6 @@
 #' but they are not needed at all in formal simulation once users know how
 #' to use this package.
 #'
-#' \strong{Internal machinery.} The remaining public methods
-#' (\code{$get_uid()} and \code{$update_generator()}) are public only because
-#' they are invoked on an endpoint object by other components of the package
-#' (arms), which R6 cannot grant through private members. Users should not
-#' call them directly.
-#'
 #' @docType class
 #'
 #' @examples
@@ -142,32 +136,6 @@ Endpoints <- R6::R6Class(
     },
 
     #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' update endpoint generator
-    #'
-    #' @param generator a random number generation (RNG) function.
-    #' See \code{generator} of \code{endpoint()}.
-    #' @param ... optional arguments for \code{generator}.
-    update_generator = function(generator, ...){
-
-      stopifnot(is.function(generator))
-      private$generator <- DynamicRNGFunction(
-        generator, rng = deparse(substitute(generator)),
-        var_name = self$get_name(),
-        type = private$get_type(),
-        readout = private$get_readout(), ...)
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return uid
-    get_uid = function(){
-      private$uid
-    },
-
-    #' @description
     #' return endpoints' name
     get_name = function(){
       private$name
@@ -256,6 +224,28 @@ Endpoints <- R6::R6Class(
   ),
 
   private = list(
+    ## @description
+    ## return uid
+    get_uid = function(){
+      private$uid
+    },
+
+    ## @description
+    ## update endpoint generator
+    ##
+    ## @param generator a random number generation (RNG) function.
+    ## See \code{generator} of \code{endpoint()}.
+    ## @param ... optional arguments for \code{generator}.
+    update_generator = function(generator, ...){
+
+      stopifnot(is.function(generator))
+      private$generator <- DynamicRNGFunction(
+        generator, rng = deparse(substitute(generator)),
+        var_name = self$get_name(),
+        type = private$get_type(),
+        readout = private$get_readout(), ...)
+    },
+
     ## @field uid a character for unique ID of an Endpoint object. This is needed
     ## because an object can probably consist of more than one endpoints, i.e.,
     ## \code{name} has length greater than 1.

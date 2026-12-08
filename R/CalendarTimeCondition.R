@@ -23,7 +23,7 @@ CalendarTimeCondition <- R6::R6Class(
 
     get_trigger_time = function(trial){
 
-      milestone_time <- trial$get_data_lock_time_by_calendar_time(
+      milestone_time <- private_of(trial)$get_data_lock_time_by_calendar_time(
         calendar_time = self$time)
 
       milestone_time

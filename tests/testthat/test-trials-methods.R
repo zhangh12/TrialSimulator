@@ -25,7 +25,7 @@ test_that("Trials accessors and print reflect the constructed trial", {
   expect_equal(tr$.__enclos_env__$private$get_seed(), 42L)
   expect_equal(sort(tr$get_arms_name()), sort(c("pbo", "trt")))
   expect_equal(tr$.__enclos_env__$private$get_number_arms(), 2)
-  expect_true(tr$has_arm())
+  expect_true(private_of(tr)$has_arm())
 
   ratio <- tr$get_sample_ratio()
   expect_true(is.numeric(ratio) || is.list(ratio))
@@ -60,7 +60,7 @@ test_that("Trials event_plot runs without error after a run", {
   ctrl$run(n = 1, silent = TRUE, plot_event = FALSE)
 
   pdf(NULL); on.exit(dev.off())
-  expect_no_error(tr$event_plot())
+  expect_no_error(private_of(tr)$event_plot())
   expect_gte(tr$get_milestone_time("final"), 0)
 })
 

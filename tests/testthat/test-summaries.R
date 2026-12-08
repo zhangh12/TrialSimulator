@@ -21,8 +21,9 @@ test_that("summarizeMilestoneTime summarizes matching columns", {
   res <- summarizeMilestoneTime(output)
   expect_s3_class(res, "milestone_time_summary")
   expect_equal(sort(res$milestone), sort(c("interim", "final")))
-  expect_named(res, c("milestone", "mean", "median", "sd", "n"))
+  expect_named(res, c("milestone", "mean", "median", "sd", "n", "triggered (%)"))
   expect_true(all(res$n == 10))
+  expect_true(all(res[['triggered (%)']] == 100))
   expect_equal(res$mean[res$milestone == "interim"],
                mean(output$`milestone_time_<interim>`))
 
@@ -49,6 +50,64 @@ test_that("plot.milestone_time_summary returns invisibly", {
   # just checking it runs
   pdf(NULL); on.exit(dev.off())
   expect_invisible(plot(res))
+})
+
+test_that("summarizeMilestoneTime handles milestones that are not triggered", {
+
+  ## Inf: not triggered in a replicate stopped by stop_trial()
+  output <- data.frame(
+    `milestone_time_<interim>` = c(10, 12, 14, 16),
+    `milestone_time_<final>`   = c(30, Inf, 34, Inf),
+    `milestone_time_<never>`   = rep(Inf, 4),
+    check.names = FALSE
+  )
+
+  res <- summarizeMilestoneTime(output)
+
+  expect_equal(res[['triggered (%)']], c(100, 50, 0))
+  expect_equal(res$n, c(4, 2, 0))
+  expect_equal(res$mean, c(13, 32, NA))
+  expect_equal(res$median, c(13, 32, NA))
+  expect_equal(res$sd, c(sd(c(10, 12, 14, 16)), sd(c(30, 34)), NA))
+
+  ## missing values are not replicates
+  output[['milestone_time_<final>']][1] <- NA
+  res <- summarizeMilestoneTime(output)
+  expect_equal(res[['triggered (%)']][2], 100 / 3)
+  expect_equal(res$n[2], 1)
+
+  pdf(NULL); on.exit(dev.off())
+  expect_invisible(plot(res))
+})
+
+test_that("plot.milestone_time_summary wraps long labels", {
+
+  output <- data.frame(
+    `milestone_time_<interim>` = c(10, 12, 14, 16),
+    `milestone_time_<second interim analysis for efficacy>` = c(20, 22, Inf, Inf),
+    check.names = FALSE
+  )
+  res <- summarizeMilestoneTime(output)
+  pdf(NULL); on.exit(dev.off())
+  p <- plot(res)
+  labels <- p$scales$get_scales('x')$labels
+
+  ## two milestones: up to 50 characters per line
+  expect_equal(unname(labels),
+               c('interim',
+                 'second interim analysis for efficacy\n(triggered: 50%)'))
+
+  ## many milestones: labels are wrapped at spaces
+  output <- as.data.frame(
+    setNames(rep(list(c(1, 2, Inf)), 10),
+             paste0('milestone_time_<analysis number ', 1:10, ' of the trial>')),
+    check.names = FALSE
+  )
+  p <- plot(summarizeMilestoneTime(output))
+  labels <- p$scales$get_scales('x')$labels
+  expect_equal(unname(labels[1]),
+               'analysis\nnumber 1\nof the\ntrial\n(triggered:\n66.7%)')
+  expect_true(all(nchar(unlist(strsplit(labels, '\n'))) <= 11))
 })
 
 test_that("summarizeDataFrame produces HTML for mixed-type data", {

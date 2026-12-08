@@ -211,12 +211,12 @@ test_that("Endpoints name/type/readout checks fire on bad inputs", {
 test_that("Arms rejects duplicate endpoints and reports counts", {
 
   a <- arm(name = "trt")
-  expect_false(a$has_endpoint())
+  expect_false(private_of(a)$has_endpoint())
   expect_equal(a$.__enclos_env__$private$get_number_endpoints(), 0)
 
   ep <- endpoint(name = "pfs", type = "tte", generator = rexp, rate = 0.1)
   a$add_endpoints(ep)
-  expect_true(a$has_endpoint())
+  expect_true(private_of(a)$has_endpoint())
   expect_equal(a$.__enclos_env__$private$get_number_endpoints(), 1)
 
   # same endpoint twice -> error

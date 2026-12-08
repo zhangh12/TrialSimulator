@@ -15,8 +15,15 @@ data frames returned by \code{controller$get_output()} (e.g., users may
 run simulation under the \code{targets} framework).}
 }
 \value{
-A data frame of class \code{milestone_time_summary}. It comes with a
-\code{plot} method for visualization.
+A data frame of class \code{milestone_time_summary}, one row per
+milestone. It comes with a \code{plot} method for visualization.
+
+A milestone is not triggered in a replicate stopped by
+\code{stop_trial()} before it, in which case its time is \code{Inf}.
+Column \code{triggered (\%)} is the percentage of replicates in which
+the milestone is triggered. Columns \code{mean}, \code{median} and
+\code{sd} summarize its time in those replicates only, and \code{n} is
+their number.
 }
 \description{
 Summary of Milestone Time from Simulated Trials

@@ -269,6 +269,8 @@ Here we give more details of those member functions. We can also refer to their 
 
     -   retrieved later by calling `trial$get(name)`.
 
+    -   when more than one trial is simulated together, custom data saved by another trial is read by `trial$get_custom_data(name, from = )`, with `from` being the name of that trial. See the vignette [Simulating More Than One Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
+
     -   to update an existing entry, e.g., when carrying an evolving object across milestones, call it with `overwrite = TRUE`.
 
     -   the storage is cleared before every replicate, so nothing saved here can leak into the next simulated trial. After `run()` completes, it still holds the data of the last replicate, which can be inspected like the rest of the trial's final state (e.g., milestone times); the next `run()` clears it when it starts.
@@ -475,7 +477,7 @@ Adaptations that are currently supported are summarized below:
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 | Extend a trial           | `trial$update_milestone()` + `trial$stop_followup()`   | actual patient or event accrual is slower than expected |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
-| Increase sample size[^1] | `trial$resize()`                                       | sample size reassessment                                |
+| Change sample size[^1]   | `trial$resize()`                                       | sample size reassessment; stop enrollment               |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 | Eliminate sub-population | `trial$update_generator()`                             | enrichment design; data model changes over time         |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
@@ -489,6 +491,12 @@ Adaptations that are currently supported are summarized below:
 | Update a milestone       | `trial$update_milestone()`                             | postpone the final analysis by raising its target       |
 |                          |                                                        | event number, or switch its triggering condition,       |
 |                          |                                                        | when conditional power at an interim is low             |
++--------------------------+--------------------------------------------------------+---------------------------------------------------------+
+| Cancel a milestone       | `trial$cancel_milestone()`                             | skip an analysis that is no longer needed after a       |
+|                          |                                                        | decision made at an earlier milestone                   |
++--------------------------+--------------------------------------------------------+---------------------------------------------------------+
+| Stop a trial             | `trial$stop_trial()`                                   | binding futility or efficacy stop; later milestones     |
+|                          |                                                        | are not triggered                                       |
 +--------------------------+--------------------------------------------------------+---------------------------------------------------------+
 
 [^1]: experimental

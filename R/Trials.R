@@ -6,8 +6,7 @@
 #' this package. Thus, we have to export the whole R6 class which exposures all
 #' public methods. However, only the public methods in the sections below are
 #' useful to end users, and users are encouraged to restrict themselves to
-#' them. The remaining public methods are internal machinery of the package
-#' and should not be called directly (see the last section).
+#' them.
 #'
 #' \strong{Adaptation methods.} The following methods adapt an ongoing trial
 #' and should be called within action functions of milestones. Each of them
@@ -48,6 +47,8 @@
 #' \item \code{$update_milestone()} update the trigger condition and/or the
 #' action of a not-yet-triggered milestone. The update takes effect right
 #' after the current action function returns.
+#' \item \code{$cancel_milestone()} cancel not-yet-triggered milestone(s),
+#' which are then not triggered. Their time is saved as \code{Inf}.
 #' }
 #'
 #' \strong{Methods callable within action functions.} In addition to the
@@ -120,20 +121,6 @@
 #' the adaptation methods above, it belongs to the setup stage of a trial
 #' and must not be called within action functions.
 #' }
-#'
-#' \strong{Internal machinery.} The remaining public methods
-#' (\code{$lock_data()}, \code{$get_data_lock_time_by_calendar_time()},
-#' \code{$get_data_lock_time_by_event_number()},
-#' \code{$get_data_lock_time_by_enrollment()}, \code{$has_arm()},
-#' \code{$event_plot()}, \code{$mute()}, \code{$tidy_output()}, \code{$reset()},
-#' \code{$make_arms_snapshot()}, \code{$has_been_run()} and
-#' \code{$pop_milestone_updates()}) are
-#' public only because they are invoked on
-#' a trial object by other components of the package (milestones, listeners,
-#' controllers and triggering conditions), which R6 cannot grant through
-#' private members. Users should not call them directly. Note that
-#' \code{$save()} and \code{$get_output()} are invoked by those components
-#' too, but they are part of the user-facing API above at the same time.
 #'
 #' @docType class
 #'
@@ -275,11 +262,21 @@ Trials <- R6::R6Class(
     ## ---- adaptation methods (call within action functions) ------------------
 
     #' @description
-    #' resize a trial with a greater sample size. This function is used to
-    #' update the maximum sample size adaptively after sample size reassessment.
-    #' Note that this function should be called within action functions.
-    #' It is users' responsibility to ensure it and \code{TrialSimulator} has
-    #' no way to track this.
+    #' change the maximum sample size of a trial. This function is used to
+    #' update the sample size adaptively, e.g., after sample size
+    #' reassessment, or to stop enrollment while enrolled patients are still
+    #' followed. Note that this function should be called within action
+    #' functions.
+    #'
+    #' The sample size can be increased, or decreased to no less than the
+    #' number of patients enrolled by the current milestone. Setting it to
+    #' that number, e.g.,
+    #' \code{nrow(trial$get_locked_data(milestone_name))}, stops enrollment.
+    #'
+    #' Added patients are enrolled after the current milestone, at the
+    #' accrual rate planned for that time. To use another rate, call
+    #' \code{update_accrual_rate()} in the same action function; the order
+    #' of the two calls does not affect enrollment times.
     #'
     #' @param n_patients integer. Number of maximum sample size of a trial.
     resize = function(n_patients){
@@ -290,12 +287,43 @@ Trials <- R6::R6Class(
              'has been triggered. ')
       }
 
-      if(n_patients <= private$get_number_patients()){
-        stop('TrialSimulator can only increase sample size of a trial. ',
-             'When calling Trials$resize(n_patients), use n_patients > <',
-             private$get_number_patients(), '>. ')
+      stopifnot(is.numeric(n_patients) &&
+                  (length(n_patients) == 1) &&
+                  is.wholenumber(n_patients))
+
+      n_enrolled <- sum(private$get_trial_data()$enroll_time <=
+                          self$get_current_time())
+
+      if(n_patients < n_enrolled){
+        stop('resize() cannot reduce the sample size to <', n_patients,
+             '>: <', n_enrolled, '> patients are already enrolled at time <',
+             self$get_current_time(), '>. ')
       }
 
+      if(n_patients == private$get_number_patients()){
+        return(invisible(NULL))
+      }
+
+      ## Reserved enroll times that are already in the past cannot be used:
+      ## they exist when planned enrollment was completed before the current
+      ## milestone. Added patients are enrolled after the current time, at
+      ## the accrual rate in effect then.
+      reserved <- private$enroll_time_with_redundant
+      reserved <- reserved[reserved > self$get_current_time()]
+
+      if(n_patients - private$get_number_patients() > length(reserved)){
+        stop('resize() cannot add <',
+             n_patients - private$get_number_patients(),
+             '> patients at time <', self$get_current_time(), '>: ',
+             'at most <', length(reserved), '> more patients can be ',
+             'enrolled after it. ',
+             'Enrollment is planned for up to 10 times the initial ',
+             'sample size, so this setting is likely unrealistic. Check: \n',
+             '(1) Is the sample size increased far beyond the initial one?\n',
+             '(2) Is enrollment resumed long after it was completed?')
+      }
+
+      private$enroll_time_with_redundant <- reserved
       private$n_patients <- n_patients
 
       private$roll_back()
@@ -519,11 +547,11 @@ Trials <- R6::R6Class(
 
       stopifnot(is.character(endpoint_name))
 
-      unknown_endpoints <- setdiff(endpoint_name, selected_arm$get_endpoints_name())
+      unknown_endpoints <- setdiff(endpoint_name, private_of(selected_arm)$get_endpoints_name())
 
       if(length(unknown_endpoints) > 0){
         stop('Endpoint(s) <', paste0(unknown_endpoints, collapse = ', '),
-             '> are not in the arm <', selected_arm$get_name(), '>. ')
+             '> are not in the arm <', private_of(selected_arm)$get_name(), '>. ')
       }
 
       ## radix sort mirrors the canonical uid built in Endpoints$initialize(),
@@ -543,7 +571,7 @@ Trials <- R6::R6Class(
         covering <- Filter(function(x) all(endpoint_name %in% x), registrations)
         if(length(covering) == 1){
           stop('Endpoint(s) <', paste0(endpoint_name, collapse = ', '),
-               '> are registered to the arm <', selected_arm$get_name(),
+               '> are registered to the arm <', private_of(selected_arm)$get_name(),
                '> together with <',
                paste0(setdiff(covering[[1]], endpoint_name), collapse = ', '),
                '> through a single call of endpoint(), thus sharing a ',
@@ -553,7 +581,7 @@ Trials <- R6::R6Class(
         }else{
           involved <- Filter(function(x) any(endpoint_name %in% x), registrations)
           stop('Endpoint(s) <', paste0(endpoint_name, collapse = ', '),
-               '> are not registered to the arm <', selected_arm$get_name(),
+               '> are not registered to the arm <', private_of(selected_arm)$get_name(),
                '> through a single call of endpoint(), thus not sharing a ',
                'generator. Please update their generators one at a time, ',
                'calling update_generator() with endpoint_name = ',
@@ -564,7 +592,8 @@ Trials <- R6::R6Class(
 
       stopifnot(is.function(generator))
 
-      private$arms[[arm_name]]$update_endpoint_generator(endpoint_name, generator, ...)
+      private_of(private$arms[[arm_name]])$update_endpoint_generator(
+        endpoint_name, generator, ...)
 
       if(!private$silent){
         message('Generator of endpoints <',
@@ -635,7 +664,7 @@ Trials <- R6::R6Class(
       ## This line ensures that enforce = TRUE is no longer needed by end users.
       ## However, specifying enforce = TRUE when calling $add_arms() is still valid,
       ## it is simply unnecessary.
-      if(self$has_arm()){
+      if(private$has_arm()){
         enforce = TRUE
       }
 
@@ -649,13 +678,13 @@ Trials <- R6::R6Class(
       for(arm in arm_list){
         stopifnot(inherits(arm, 'Arms'))
 
-        if(!arm$has_endpoint()){
-          stop('No endpoint in the arm <', arm$get_name(), '>. ',
+        if(!private_of(arm)$has_endpoint()){
+          stop('No endpoint in the arm <', private_of(arm)$get_name(), '>. ',
                'Make sure that Arm$add_endpoints() has been executed before adding this arm into the trial. ')
         }
 
-        if(arm$get_name() %in% c(self$get_arms_name(), arm_names)){
-          stop('Arm <', arm$get_name(), '> already exists in the trial. ',
+        if(private_of(arm)$get_name() %in% c(self$get_arms_name(), arm_names)){
+          stop('Arm <', private_of(arm)$get_name(), '> already exists in the trial. ',
                'Do you want to update it instead? \n',
                'If so you need to revise your code, ',
                'currently updating an arm is not yet supported. ')
@@ -665,26 +694,26 @@ Trials <- R6::R6Class(
         ## arm_time; re-adding the same name would corrupt that history, so
         ## reject it here, before any state is touched, to keep this
         ## function transactional. Use a different name for the new arm.
-        if(!is.null(private$arm_time[[arm$get_name()]][['time_added']])){
-          stop('Arm <', arm$get_name(), '> was added to the trial at time <',
-               private$arm_time[[arm$get_name()]][['time_added']],
+        if(!is.null(private$arm_time[[private_of(arm)$get_name()]][['time_added']])){
+          stop('Arm <', private_of(arm)$get_name(), '> was added to the trial at time <',
+               private$arm_time[[private_of(arm)$get_name()]][['time_added']],
                '> and has been removed since then. ',
                'Re-adding an arm of the same name is not supported; ',
                'give the new arm a different name. ')
         }
 
-        arm_names <- c(arm_names, arm$get_name())
+        arm_names <- c(arm_names, private_of(arm)$get_name())
       }
 
       endpoint_names <- NULL
       for(arm in c(private$get_arms(), arm_list)){
         if(is.null(endpoint_names)){
-          endpoint_names <- arm$get_endpoints_name()
+          endpoint_names <- private_of(arm)$get_endpoints_name()
         }else{
-          if(!setequal(endpoint_names, arm$get_endpoints_name())){
-            stop('Arm <', arm$get_name(), '> ',
+          if(!setequal(endpoint_names, private_of(arm)$get_endpoints_name())){
+            stop('Arm <', private_of(arm)$get_name(), '> ',
                  'has endpoint(s) that are different from other arm(s): \n',
-                 '<', paste0(arm$get_endpoints_name(), collapse = ', '),
+                 '<', paste0(private_of(arm)$get_endpoints_name(), collapse = ', '),
                  '> v.s. <',
                  paste0(endpoint_names, collapse = ', '), '>. \n',
                  'You may have typo when naming the endpoints in function endpoint(). ')
@@ -712,8 +741,8 @@ Trials <- R6::R6Class(
       }
 
       for(arm in owned){
-        private$arms[[arm$get_name()]] <- arm
-        private$set_arm_added_time(arm = arm$get_name(),
+        private$arms[[private_of(arm)$get_name()]] <- arm
+        private$set_arm_added_time(arm = private_of(arm)$get_name(),
                                 time = latest_milestone_time)
       }
 
@@ -798,7 +827,7 @@ Trials <- R6::R6Class(
 
       ## stack the crossover triplet onto the trial's regimen
       if(private$has_regimen()){
-        private$regimen$append_triplet(
+        private_of(private$regimen)$append_triplet(
           what, when, how,
           earliest_crossover_calendar_time = Tx, ...)
       }else{
@@ -808,7 +837,7 @@ Trials <- R6::R6Class(
       }
 
       ## apply the newly-appended triplet in place to all current patients
-      new_index <- private$regimen$get_number_treatment_allocator()
+      new_index <- private_of(private$regimen)$get_number_treatment_allocator()
       td <- private$get_trial_data()
       if(!is.null(td) && nrow(td) > 0){
         td <- private$apply_regimens(td, new_index)
@@ -877,7 +906,7 @@ Trials <- R6::R6Class(
       if(missing(additional_followup)){
         stop('additional_followup in stop_followup() must be specified: 0 to ',
              'stop follow-up at milestone <',
-             names(milestone_time)[which.max(milestone_time)],
+             private$get_current_milestone(),
              '>, or a positive value to grant extra follow-up time beyond it. ')
       }
 
@@ -892,7 +921,7 @@ Trials <- R6::R6Class(
         stop('additional_followup in stop_followup() cannot be negative. <',
              additional_followup, '> is invalid. Use 0 to stop ',
              'follow-up at milestone <',
-             names(milestone_time)[which.max(milestone_time)],
+             private$get_current_milestone(),
              '>, or a positive value to grant extra follow-up time beyond it. ')
       }
 
@@ -989,7 +1018,7 @@ Trials <- R6::R6Class(
         error = function(e){
           stop('Invalid accrual_rate passed to update_accrual_rate() at ',
                'milestone <',
-               names(milestone_time)[which.max(milestone_time)],
+               private$get_current_milestone(),
                '>. Note that its end_time is measured from the current ',
                'milestone, not from the start of the trial. ',
                'The actual error is:\n', conditionMessage(e),
@@ -1027,6 +1056,36 @@ Trials <- R6::R6Class(
     },
 
     #' @description
+    #' stop a trial at the current milestone. Milestones that are not yet
+    #' triggered will not be triggered: their action functions are not
+    #' executed, and their time is saved as \code{Inf} in the output. The
+    #' rest of the current action function is still executed.
+    #'
+    #' Note that this function should only be called within action functions.
+    #' Calling it before any milestone has been triggered is an error. See
+    #' \code{?stop_trial} for its implications on summarizing simulation
+    #' results.
+    stop_trial = function(){
+
+      milestone_time <- self$get_milestone_time()
+      if(length(milestone_time) == 0){
+        stop('stop_trial() can only be called within an action ',
+             'function of a milestone, i.e., after at least one milestone ',
+             'has been triggered. ')
+      }
+
+      private$stopped <- TRUE
+
+      if(!private$silent){
+        message('Trial is stopped at milestone <',
+                private$get_current_milestone(),
+                '>, time = <', self$get_current_time(), '>. ')
+      }
+
+      invisible(NULL)
+    },
+
+    #' @description
     #' update the trigger condition and/or the action of a not-yet-triggered
     #' milestone at a milestone. The milestone to be updated is identified by
     #' its name, which cannot be changed. This function can be used in
@@ -1045,16 +1104,17 @@ Trials <- R6::R6Class(
     #' already been triggered cannot be updated.
     #'
     #' Note that this function should only be called within action functions.
-    #' Calling it before any milestone has been triggered is an error. Also
-    #' note that milestones must trigger in their registration order: an
-    #' updated triggering condition that makes a later-registered milestone
-    #' fire before an earlier one stops the simulation with an error.
+    #' Calling it before any milestone has been triggered is an error.
+    #' Milestones are triggered in the order of time, so an update can
+    #' change the order in which the remaining milestones are triggered. An
+    #' updated triggering condition that is met before the current
+    #' milestone stops the simulation with an error.
     #' @param name character. Name of the milestone to be updated. It must be
     #' registered with the listener and not yet triggered.
     #' @param when (optional) new triggering condition, an object returned by
-    #' \code{calendarTime()}, \code{enrollment()}, \code{eventNumber()} or
-    #' their combinations using \code{&} and \code{|}. If \code{NULL}, the
-    #' triggering condition is left unchanged.
+    #' \code{calendarTime()}, \code{enrollment()}, \code{eventNumber()},
+    #' \code{at()} or their combinations using \code{&} and \code{|}. If
+    #' \code{NULL}, the triggering condition is left unchanged.
     #' @param action (optional) new action function. See \code{action} of
     #' \code{milestone()}. If \code{NULL}, the action is left unchanged.
     #' @param ... (optional) named arguments of the new \code{action}. Only
@@ -1108,12 +1168,63 @@ Trials <- R6::R6Class(
              ## the milestone whose action function scheduled this request;
              ## carried along so that errors raised when the update is
              ## applied can name their origin
-             requested_by = names(milestone_time)[which.max(milestone_time)])
+             requested_by = private$get_current_milestone())
 
       if(!private$silent){
         message('An update to milestone <', name, '> is scheduled and will ',
                 'be applied right after the current action function ',
                 'returns. ')
+      }
+
+      invisible(NULL)
+    },
+
+    #' @description
+    #' cancel not-yet-triggered milestone(s) at a milestone. A cancelled
+    #' milestone is not triggered in the current simulation replicate: its
+    #' action function is not executed, and its time is saved as \code{Inf}
+    #' in the output. Other milestones are not affected. To cancel all
+    #' milestones that are not triggered yet, use \code{$stop_trial()}
+    #' instead.
+    #'
+    #' The cancellation is not applied immediately: it is queued and takes
+    #' effect right after the current action function returns, before the
+    #' next milestone is evaluated. A cancelled milestone cannot be updated
+    #' by \code{$update_milestone()} afterwards. Between simulation
+    #' replicates the milestone is restored, so every replicate starts from
+    #' the original design.
+    #'
+    #' Note that this function should only be called within action functions.
+    #' Calling it before any milestone has been triggered is an error.
+    #' @param name character. Name(s) of milestone(s) to be cancelled. They
+    #' must be registered with the listener and not yet triggered. A name
+    #' given more than once is an error.
+    cancel_milestone = function(name){
+
+      if(length(self$get_milestone_time()) == 0){
+        stop('cancel_milestone() can only be called within an action ',
+             'function of a milestone, i.e., after at least one milestone ',
+             'has been triggered. ')
+      }
+
+      if(!is.character(name) || length(name) == 0 || anyNA(name)){
+        stop('name in cancel_milestone() must be a character vector, ',
+             'the name(s) of registered milestone(s). ')
+      }
+
+      ## likely a typo of another name
+      if(anyDuplicated(name) > 0){
+        stop('Milestone(s) <',
+             paste0(unique(name[duplicated(name)]), collapse = ', '),
+             '> are given more than once in name of cancel_milestone(). ')
+      }
+
+      ## queued and applied by the listener right after the current action
+      ## function returns, like requests of update_milestone()
+      for(milestone_name in name){
+        private$milestone_update_queue[[length(private$milestone_update_queue) + 1]] <-
+          list(name = milestone_name, cancel = TRUE,
+               requested_by = private$get_current_milestone())
       }
 
       invisible(NULL)
@@ -1400,7 +1511,61 @@ Trials <- R6::R6Class(
     #' return custom data saved by calling \code{Trials$save_custom_data()}
     #' or \code{Trials$bind()} with its name.
     #' @param name character. Name of custom data to be accessed.
-    get_custom_data = function(name){
+    #' @param from character. Name of another trial run together by
+    #' \code{sync()}, to read custom data saved by that trial, e.g., a decision
+    #' made at its interim analysis. \code{NULL} (default) for this trial.
+    #' Custom data of another trial can be read but not altered: R6
+    #' objects and \code{data.table}s, also when nested in lists, are
+    #' returned as copies, as in \code{get_global_data()}; a plain
+    #' environment is not copied, and should not be modified. To read
+    #' what a milestone of another trial saves as soon as it is saved,
+    #' trigger the milestone reading it by \code{at(from, milestone_name)};
+    #' see \code{at()}.
+    get_custom_data = function(name, from = NULL){
+
+      if(!is.null(from)){
+        if(!is.character(from) || length(from) != 1 || is.na(from)){
+          stop('from in get_custom_data() should be a single character, ',
+               'the name of a trial. ')
+        }
+
+        if(identical(from, private$get_name())){
+          return(self$get_custom_data(name))
+        }
+
+        if(is.null(private$peers)){
+          stop('Custom data of trial <', from, '> cannot be accessed: ',
+               'trial <', private$get_name(), '> is run alone. ',
+               'Both trials should be run together, i.e., ',
+               'sync(controller(trial1, listener1), ',
+               'controller(trial2, listener2))$run(). ')
+        }
+
+        if(!(from %in% names(private$peers))){
+          stop('Trial <', from, '> is not run together with it in sync(). ',
+               'Trial(s) in sync(): <',
+               paste0(names(private$peers), collapse = ', '), '>. ')
+        }
+
+        ## R6 objects and data.tables are copied, as in get_global_data(),
+        ## so that the other trial cannot be altered through them
+        value <- tryCatch(
+          private$peers[[from]]$get_custom_data(name),
+          error = function(e){
+            stop('<', name, '> cannot be found in custom data of trial <',
+                 from, '> at time <', self$get_current_time(), '>. ',
+                 'Trial <', from, '> should save it by using ',
+                 'trial$save_custom_data(value, name) in a milestone ',
+                 'triggered before. To trigger a milestone of trial <',
+                 private$get_name(), '> right after a milestone of trial <',
+                 from, '>, use at(\'', from, '\', milestone_name) as ',
+                 'its triggering condition. ', call. = FALSE)
+          }
+        )
+
+        return(copy_reference_object(value))
+      }
+
       if(!(name %in% names(private$custom_data))){
         stop('<', name, '> cannot be found in custom_data. ',
              'Check for bug or typo in data name. ',
@@ -1417,8 +1582,11 @@ Trials <- R6::R6Class(
     #' @description
     #' alias of function \code{get_custom_data} to make it short and cool.
     #' @param name character. Name of custom data to be accessed.
-    get = function(name){
-      self$get_custom_data(name)
+    #' @param from character. Name of another trial run together by
+    #' \code{sync()}, to read custom data saved by that trial. \code{NULL}
+    #' (default) for this trial. See \code{get_custom_data()}.
+    get = function(name, from = NULL){
+      self$get_custom_data(name, from = from)
     },
 
     #' @description
@@ -1486,7 +1654,7 @@ Trials <- R6::R6Class(
     #' @description
     #' return arms' name of trial
     get_arms_name = function(){
-      lapply(private$arms, function(arm){arm$get_name()}) %>% unlist() %>% unname()
+      lapply(private$arms, function(arm){private_of(arm)$get_name()}) %>% unlist() %>% unname()
     },
 
     #' @description
@@ -2738,7 +2906,7 @@ Trials <- R6::R6Class(
     #' function is shared by design of R closures and is not isolated.
     #' @param regimen an object created by \code{regimen()}.
     add_regimen = function(regimen){
-      if(self$has_arm()){
+      if(private$has_arm()){
         stop('Member function trial$add_regimen() must be called before trial$add_arms(). ',
              'A good practice is to call trial$add_regimen() immediately after trial() is executed. ')
       }
@@ -2757,18 +2925,41 @@ Trials <- R6::R6Class(
     ## ---- internal machinery (called by other components; not for users) -----
 
     #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' lock data at specific calendar time.
-    #' For time-to-event endpoints, their event indicator \code{*_event} should be
-    #' updated accordingly. Locked data should be stored separately.
-    #' DO NOT OVERWRITE/UPDATE private$trial_data! which can lose actual
-    #' time-to-event information. For example, a patient may be censored at
-    #' the first data lock. However, he may have event being observed in a
-    #' later data lock.
-    #' @param at_calendar_time time point to lock trial data
-    #' @param milestone_name assign milestone name as the name of locked data for
-    #' future reference.
+    #' print a trial
+    print = function(){
+      white_text_blue_bg <- "" ## "\033[37;44m"
+      reset <- "" ## "\033[0m"  # Reset to default color
+      logo <- '\u2695\u2695' ## stringi::stri_escape_unicode('⚕')
+
+      cat(white_text_blue_bg, logo, '        Trial Name: ', private$get_name(), reset, '\n')
+      cat(white_text_blue_bg, logo, '       Description: ', private$get_description(), reset, '\n')
+      cat(white_text_blue_bg, logo, '    Number of Arms: ', private$get_number_arms(), reset, '\n')
+      cat(white_text_blue_bg, logo, '   Registered Arms: ',
+          paste0(self$get_arms_name(), collapse = ', '), reset, '\n')
+      cat(white_text_blue_bg, logo, '      Sample Ratio: ',
+          paste0(self$get_sample_ratio(), collapse = ', '), reset, '\n')
+      cat(white_text_blue_bg, logo, 'Number of Patients: ', private$get_number_patients(), reset, '\n')
+      cat(white_text_blue_bg, logo, '           Regimen: ', ifelse(is.null(private$get_regimen()), 'not set', 'set'), reset, '\n')
+      cat(white_text_blue_bg, logo, '       Random Seed: ', private$get_seed(), reset, '\n')
+
+      invisible(self)
+
+    }
+
+  ),
+
+  private = list(
+    ## @description
+    ## lock data at specific calendar time.
+    ## For time-to-event endpoints, their event indicator \code{*_event} should be
+    ## updated accordingly. Locked data should be stored separately.
+    ## DO NOT OVERWRITE/UPDATE private$trial_data! which can lose actual
+    ## time-to-event information. For example, a patient may be censored at
+    ## the first data lock. However, he may have event being observed in a
+    ## later data lock.
+    ## @param at_calendar_time time point to lock trial data
+    ## @param milestone_name assign milestone name as the name of locked data for
+    ## future reference.
     lock_data = function(at_calendar_time, milestone_name){
 
       if(is.infinite(at_calendar_time)){
@@ -2840,15 +3031,18 @@ Trials <- R6::R6Class(
       }
 
       n_events_or_readouts <- NULL
-      for(tte_col in tte_cols){
-        n_events_or_readouts <- c(n_events_or_readouts, sum(locked_data[[tte_col]] != 0))
+      for(event_col in event_cols){
+        n_events_or_readouts <- c(n_events_or_readouts, sum(locked_data[[event_col]] != 0))
       }
 
       for(ep_col in ep_cols){
         n_events_or_readouts <- c(n_events_or_readouts, sum(!is.na(locked_data[[ep_col]])))
       }
 
-      if(all(n_events_or_readouts == 0)){
+      ## A snapshot without any patient is not warned about: the milestone
+      ## is triggered before enrollment starts, e.g., in a trial that
+      ## starts later than another one.
+      if(all(n_events_or_readouts == 0) && nrow(locked_data) > 0){
         warning('No TTE event or non-TTE readout of endpoints <',
                 paste0(c(tte_cols, ep_cols), collapse = ', '),
                 '> in data snapshot locked at milestone <',
@@ -2878,7 +3072,11 @@ Trials <- R6::R6Class(
         )
       }
 
-      event_counts_per_arm[['patient_id']] <- as.integer(tabulate(arm_factor))
+      ## nbins is needed when no patient is enrolled yet: tabulate() on an
+      ## empty factor returns one bin, not zero.
+      event_counts_per_arm[['patient_id']] <- as.integer(
+        tabulate(arm_factor, nbins = length(arms_in_locked))
+      )
 
       n_events <- as.data.frame(t(colSums(event_counts_per_arm[, -1])))
       n_events[['arms']] <- I(list(event_counts_per_arm))
@@ -2956,14 +3154,12 @@ Trials <- R6::R6Class(
       NULL
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given the calendar time to lock the data, return it with event counts of
-    #' each of the endpoints.
-    #' @param calendar_time numeric. Calendar time to lock the data
-    #' @return data lock time
-    #'
+    ## @description
+    ## given the calendar time to lock the data, return it with event counts of
+    ## each of the endpoints.
+    ## @param calendar_time numeric. Calendar time to lock the data
+    ## @return data lock time
+    ##
     get_data_lock_time_by_calendar_time = function(calendar_time){
 
       stopifnot(is.numeric(calendar_time) && length(calendar_time) && calendar_time >= 0)
@@ -2973,28 +3169,26 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given a set of endpoints and target number of events, determine the data
-    #' lock time for a milestone (futility, interim, final, etc.). This function does
-    #' not change trial object (e.g. rolling back not yet randomized patients after
-    #' the found data lock time).
-    #' @param endpoints character vector. Data lock time is determined by a set
-    #' of endpoints.
-    #' @param target_n_events target number of events for each of the
-    #' \code{endpoints}.
-    #' @param arms a vector of arms' name on which number of events will be
-    #' counted. If \code{NULL}, arms in the trial when this function is
-    #' called. Otherwise, every name must be an arm ever added to the trial
-    #' (an error otherwise), and arms removed before this call are counted
-    #' as specified, with a warning unless the trial is silent.
-    #' @param type \code{all} if all target number of events are reached.
-    #' \code{any} if the any target number of events is reached.
-    #' @param ... subset conditions compatible with \code{dplyr::filter}. Number
-    #' Time of milestone is based on event counts on the subset of trial data.
-    #' @return data lock time
-    #'
+    ## @description
+    ## given a set of endpoints and target number of events, determine the data
+    ## lock time for a milestone (futility, interim, final, etc.). This function does
+    ## not change trial object (e.g. rolling back not yet randomized patients after
+    ## the found data lock time).
+    ## @param endpoints character vector. Data lock time is determined by a set
+    ## of endpoints.
+    ## @param target_n_events target number of events for each of the
+    ## \code{endpoints}.
+    ## @param arms a vector of arms' name on which number of events will be
+    ## counted. If \code{NULL}, arms in the trial when this function is
+    ## called. Otherwise, every name must be an arm ever added to the trial
+    ## (an error otherwise), and arms removed before this call are counted
+    ## as specified, with a warning unless the trial is silent.
+    ## @param type \code{all} if all target number of events are reached.
+    ## \code{any} if the any target number of events is reached.
+    ## @param ... subset conditions compatible with \code{dplyr::filter}. Number
+    ## Time of milestone is based on event counts on the subset of trial data.
+    ## @return data lock time
+    ##
     get_data_lock_time_by_event_number = function(endpoints, arms,
                                                   target_n_events,
                                                   type = c('all', 'any'),
@@ -3105,44 +3299,37 @@ Trials <- R6::R6Class(
         }
       }
 
-      lock_time <-
-        case_when(
-          type %in% 'all' ~ max(milestone_times),
-          type %in% 'any' ~ min(milestone_times),
-          TRUE ~ -Inf
-        )
+      lock_time <- if(type == 'all') max(milestone_times) else min(milestone_times)
 
       lock_time
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' given a target number of enrolled patients, determine the data
-    #' lock time for a milestone (futility, interim, final, etc.). This function does
-    #' not change trial object (e.g. rolling back not yet randomized patients after
-    #' the found data lock time). It is similar to get_data_lock_time_by_event_number
-    #' but only focus on patient_id.
-    #' @param target_n_patients target number of enrolled patients.
-    #' @param arms a vector of arms' name on which number of patients will be
-    #' counted. If \code{NULL}, arms in the trial when this function is
-    #' called. Otherwise, every name must be an arm ever added to the trial
-    #' (an error otherwise), and arms removed before this call are counted
-    #' as specified, with a warning unless the trial is silent.
-    #' @param min_treatment_duration numeric. Zero or positive value.
-    #' minimum treatment duration of enrolled patients.
-    #' If 0, it looks for triggering time based on number of enrolled
-    #' patients in population specified by \code{...} and \code{arms}. If positive,
-    #' it means that milestone is triggered when a specific number of enrolled
-    #' patients have received treatment for at least \code{min_treatment_duration}
-    #' duration. It is users' responsibility to assure that the unit of
-    #' \code{min_treatment_duration} are consistent with
-    #' readout of non-tte endpoints, dropout time, and calendar time of milestones.
-    #' @param ... subset conditions compatible with \code{dplyr::filter}. Number
-    #' Time of milestone is based on event counts on the subset of trial data.
-    #' @return data lock time
-    #'
+    ## @description
+    ## given a target number of enrolled patients, determine the data
+    ## lock time for a milestone (futility, interim, final, etc.). This function does
+    ## not change trial object (e.g. rolling back not yet randomized patients after
+    ## the found data lock time). It is similar to get_data_lock_time_by_event_number
+    ## but only focus on patient_id.
+    ## @param target_n_patients target number of enrolled patients.
+    ## @param arms a vector of arms' name on which number of patients will be
+    ## counted. If \code{NULL}, arms in the trial when this function is
+    ## called. Otherwise, every name must be an arm ever added to the trial
+    ## (an error otherwise), and arms removed before this call are counted
+    ## as specified, with a warning unless the trial is silent.
+    ## @param min_treatment_duration numeric. Zero or positive value.
+    ## minimum treatment duration of enrolled patients.
+    ## If 0, it looks for triggering time based on number of enrolled
+    ## patients in population specified by \code{...} and \code{arms}. If positive,
+    ## it means that milestone is triggered when a specific number of enrolled
+    ## patients have received treatment for at least \code{min_treatment_duration}
+    ## duration. It is users' responsibility to assure that the unit of
+    ## \code{min_treatment_duration} are consistent with
+    ## readout of non-tte endpoints, dropout time, and calendar time of milestones.
+    ## @param ... subset conditions compatible with \code{dplyr::filter}. Number
+    ## Time of milestone is based on event counts on the subset of trial data.
+    ## @return data lock time
+    ##
     get_data_lock_time_by_enrollment = function(arms,
                                                 target_n_patients,
                                                 min_treatment_duration,
@@ -3230,18 +3417,14 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' check if the trial has any arm. Return \code{TRUE} or \code{FALSE}.
+    ## @description
+    ## check if the trial has any arm. Return \code{TRUE} or \code{FALSE}.
     has_arm = function(){
       private$get_number_arms() > 0
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' plot of cumulative number of events/samples over calendar time.
+    ## @description
+    ## plot of cumulative number of events/samples over calendar time.
     event_plot = function(){
 
       trial_data <- private$get_trial_data()
@@ -3409,38 +3592,32 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' mute all messages (not including warnings)
-    #' @param silent logical.
+    ## @description
+    ## mute all messages (not including warnings)
+    ## @param silent logical.
     mute = function(silent){
       private$silent <- silent
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' control whether the per-arm event count table is saved in trial
-    #' output at every milestone. It is set by \code{controller$run()}
-    #' through its argument \code{tidy}.
-    #' @param tidy logical. If \code{TRUE}, the per-arm event count table
-    #' (output column \code{n_events_<milestone>_<arms>}) is not saved in
-    #' trial output; the per-endpoint totals and milestone times are still
-    #' saved. The table remains available in the attributes of locked data,
-    #' so \code{event_plot()} is unaffected.
+    ## @description
+    ## control whether the per-arm event count table is saved in trial
+    ## output at every milestone. It is set by \code{controller$run()}
+    ## through its argument \code{tidy}.
+    ## @param tidy logical. If \code{TRUE}, the per-arm event count table
+    ## (output column \code{n_events_<milestone>_<arms>}) is not saved in
+    ## trial output; the per-endpoint totals and milestone times are still
+    ## saved. The table remains available in the attributes of locked data,
+    ## so \code{event_plot()} is unaffected.
     tidy_output = function(tidy){
       stopifnot(is.logical(tidy) && length(tidy) == 1 && !is.na(tidy))
       private$save_event_count_per_arm <- !tidy
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' reset a trial to its snapshot taken before it was executed. Seed will be
-    #' reassigned with a new one. Enrollment time are re-generated. If the trial
-    #' already have arms when this function is called, they are added back to
-    #' recruit patients again.
+    ## @description
+    ## reset a trial to its snapshot taken before it was executed. Seed will be
+    ## reassigned with a new one. Enrollment time are re-generated. If the trial
+    ## already have arms when this function is called, they are added back to
+    ## recruit patients again.
     reset = function() {
 
       arms <- private$.snapshot[['arms']]
@@ -3461,6 +3638,7 @@ Trials <- R6::R6Class(
       private$reset_regimen()
 
       private$milestone_time <- c()
+      private$stopped <- FALSE
       private$sample_ratio_at_milestone <- list()
       private$trial_data <- NULL
       private$enroll_time <- NULL
@@ -3502,10 +3680,8 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' make a snapshot of arms
+    ## @description
+    ## make a snapshot of arms
     make_arms_snapshot = function(){
       arm_names <- self$get_arms_name()
       arms <- private$get_arms()
@@ -3535,56 +3711,99 @@ Trials <- R6::R6Class(
 
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' report whether the trial has left its as-designed state, i.e., at
-    #' least one replicate has been (partially) executed on it. The
-    #' controller refuses to start \code{run()} on such a trial: wrapping an
-    #' already-run trial in a new controller would otherwise bypass the
-    #' run-twice guard and simulate from a dirty state.
+    ## @description
+    ## report whether the trial has left its as-designed state, i.e., at
+    ## least one replicate has been (partially) executed on it. The
+    ## controller refuses to start \code{run()} on such a trial: wrapping an
+    ## already-run trial in a new controller would otherwise bypass the
+    ## run-twice guard and simulate from a dirty state.
     has_been_run = function(){
       private$now > 0 || length(private$milestone_time) > 0
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return and clear the queue of milestone update requests scheduled by
-    #' \code{update_milestone()} within the current action function. It is
-    #' called by the listener right after each action function returns, to
-    #' apply the requested updates to its registered milestones.
+    ## @description
+    ## return and clear the queue of requests scheduled by
+    ## \code{update_milestone()} and \code{cancel_milestone()} within the
+    ## current action function. It is called by the listener right after
+    ## each action function returns, to apply the requests to its
+    ## registered milestones.
     pop_milestone_updates = function(){
       requests <- private$milestone_update_queue
       private$milestone_update_queue <- list()
       requests
     },
 
-    #' @description
-    #' print a trial
-    print = function(){
-      white_text_blue_bg <- "" ## "\033[37;44m"
-      reset <- "" ## "\033[0m"  # Reset to default color
-      logo <- '\u2695\u2695' ## stringi::stri_escape_unicode('⚕')
+    ## @description
+    ## return everything in a trial that triggering conditions of milestones
+    ## are evaluated on: trial data, and names of arms in the trial or ever
+    ## added. The listener compares it between milestones with
+    ## \code{identical()}, to know whether trigger times that are already
+    ## computed remain valid. The comparison is by reference when trial data
+    ## are not altered, thus cheap.
+    ##
+    ## When trials are run by sync(), a condition can be evaluated on
+    ## another trial, see at(). The state is then made of all trials, the
+    ## triggering conditions of all their milestones, and which trials are
+    ## stopped.
+    ## @param with_peers logical. \code{FALSE} to return the part of this
+    ## trial only.
+    get_condition_state = function(with_peers = TRUE){
 
-      cat(white_text_blue_bg, logo, '        Trial Name: ', private$get_name(), reset, '\n')
-      cat(white_text_blue_bg, logo, '       Description: ', private$get_description(), reset, '\n')
-      cat(white_text_blue_bg, logo, '    Number of Arms: ', private$get_number_arms(), reset, '\n')
-      cat(white_text_blue_bg, logo, '   Registered Arms: ',
-          paste0(self$get_arms_name(), collapse = ', '), reset, '\n')
-      cat(white_text_blue_bg, logo, '      Sample Ratio: ',
-          paste0(self$get_sample_ratio(), collapse = ', '), reset, '\n')
-      cat(white_text_blue_bg, logo, 'Number of Patients: ', private$get_number_patients(), reset, '\n')
-      cat(white_text_blue_bg, logo, '           Regimen: ', ifelse(is.null(private$get_regimen()), 'not set', 'set'), reset, '\n')
-      cat(white_text_blue_bg, logo, '       Random Seed: ', private$get_seed(), reset, '\n')
+      state <- list(
+        trial_data = private$get_trial_data(),
+        arms = self$get_arms_name(),
+        arms_ever_added = names(private$arm_time)
+      )
 
-      invisible(self)
+      if(!with_peers || is.null(private$peers)){
+        return(state)
+      }
 
-    }
+      list(
+        trials = lapply(private$peers,
+                        function(peer){
+                          private_of(peer)$get_condition_state(FALSE)
+                        }),
+        conditions = lapply(private$peer_listeners,
+                            function(listener){
+                              private_of(listener)$get_conditions()
+                            }),
+        stopped = vapply(private$peers,
+                         function(peer) private_of(peer)$is_stopped(),
+                         logical(1))
+      )
+    },
 
-  ),
+    ## @description
+    ## return the name of the milestone triggered most recently, i.e., the
+    ## one whose action function is being executed when it is called
+    ## within an action function. Milestones triggered at the same time
+    ## are told apart by the order in which they are triggered.
+    get_current_milestone = function(){
+      tail(names(private$milestone_time), 1)
+    },
 
-  private = list(
+    ## @description
+    ## \code{TRUE} if \code{stop_trial()} has been called in the current
+    ## replicate. It is checked by the listener right after each action
+    ## function returns.
+    is_stopped = function(){
+      private$stopped
+    },
+
+    ## @description
+    ## record that milestones are not triggered because the trial is
+    ## stopped or they are cancelled: their time is saved as \code{Inf} in
+    ## the output. They are not added to \code{get_milestone_time()}, which
+    ## holds triggered milestones only.
+    ## @param milestone_names character vector. Names of milestones.
+    save_untriggered_milestones = function(milestone_names){
+      for(milestone_name in milestone_names){
+        self$save(value = Inf,
+                  name = paste0('milestone_time_<', milestone_name, '>'))
+      }
+      invisible(NULL)
+    },
     seed = NULL,
     name = NULL,
     description = NULL,
@@ -3622,11 +3841,25 @@ Trials <- R6::R6Class(
     ## the milestone's action executes, and cleared between replicates.
     sample_ratio_at_milestone = list(),
 
-    ## requests queued by Trials$update_milestone() within an action
-    ## function; consumed by Listeners$monitor() right after the action
-    ## returns. A plain data field, so it is covered by make_snapshot()
-    ## and cleared by reset() automatically.
+    ## requests queued by Trials$update_milestone() and
+    ## Trials$cancel_milestone() within an action function; consumed by
+    ## the listener right after the action returns. A plain data field,
+    ## so it is covered by make_snapshot() and cleared by reset()
+    ## automatically.
     milestone_update_queue = list(),
+
+    ## TRUE once stop_trial() is called in the current replicate
+    stopped = FALSE,
+
+    ## trials run together by sync(), including this one, in a list named by
+    ## trial names. NULL when the trial is run alone. It is set by sync() at
+    ## the beginning of every replicate and cleared at its end, because a
+    ## trial holding references to other trials cannot be deep-cloned or
+    ## serialized on its own.
+    peers = NULL,
+
+    ## listeners of peers, in a list named as peers
+    peer_listeners = NULL,
     arm_time = list(), # time when arms are added to or removed from the trial
 
     regimen = NULL,
@@ -3704,7 +3937,7 @@ Trials <- R6::R6Class(
 
       for(i in indices){
 
-        Tx <- reg$get_earliest_crossover_calendar_time(i)
+        Tx <- private_of(reg)$get_earliest_crossover_calendar_time(i)
 
         ## inject the helper columns and filter to eligible patients: those with
         ## >=1 endpoint still open at the reference time max(Tx, enroll_time).
@@ -3731,8 +3964,8 @@ Trials <- R6::R6Class(
         cand <- cand[open_any, , drop = FALSE]
         if(nrow(cand) == 0) next
 
-        new_treatment <- do.call(reg$get_treatment_allocator(i),
-                                 c(list(cand), reg$get_treatment_allocator_args(i)))
+        new_treatment <- do.call(private_of(reg)$get_treatment_allocator(i),
+                                 c(list(cand), private_of(reg)$get_treatment_allocator_args(i)))
         isValidOutput(new_treatment, c('patient_id', 'new_treatment'), 'what()')
         if(any(duplicated(new_treatment$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -3760,8 +3993,8 @@ Trials <- R6::R6Class(
         if(nrow(new_treatment) == 0) next
 
         pd_for_when <- cand[match(new_treatment$patient_id, cand$patient_id), , drop = FALSE]
-        switch_time <- do.call(reg$get_time_selector(i),
-                               c(list(pd_for_when), reg$get_time_selector_args(i)))
+        switch_time <- do.call(private_of(reg)$get_time_selector(i),
+                               c(list(pd_for_when), private_of(reg)$get_time_selector_args(i)))
         isValidOutput(switch_time, c('patient_id', 'switch_time'), 'when()')
         if(any(duplicated(switch_time$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -3804,8 +4037,8 @@ Trials <- R6::R6Class(
         merged$earliest_crossover_calendar_time        <- Tx
         merged$earliest_crossover_time_from_enrollment <- pmax(Tx - merged$enroll_time, 0)
 
-        updated_data <- do.call(reg$get_data_modifier(i),
-                                c(list(merged), reg$get_data_modifier_args(i)))
+        updated_data <- do.call(private_of(reg)$get_data_modifier(i),
+                                c(list(merged), private_of(reg)$get_data_modifier_args(i)))
         isValidOutput(updated_data, 'patient_id', 'how()')
         if(any(duplicated(updated_data$patient_id))){
           stop('No duplicated patient ID is allowed in data frame returned from ',
@@ -4025,7 +4258,7 @@ Trials <- R6::R6Class(
       }
 
       ## create stratum and randomization queue
-      if(!self$has_arm()){
+      if(!private$has_arm()){
         stop('No arm registered to the trial yet. Cannot randomize patients. ')
       }
 
@@ -4183,7 +4416,21 @@ Trials <- R6::R6Class(
       ## we need to add more enroll time into private$enroll_time from
       ## private$enroll_time_with_redundant.
       ##
-      if(nrow(private$get_trial_data()) != private$get_number_patients()){
+      if(nrow(private$get_trial_data()) > private$get_number_patients()){
+
+        ## The trial is resized to a smaller one. The latest planned enroll
+        ## times are returned to the front of the reserve, so that they are
+        ## the first to be used if the trial is resized up again.
+        number_dropped <- nrow(private$get_trial_data()) - private$get_number_patients()
+        number_planned <- length(private$enroll_time)
+        stopifnot(number_dropped <= number_planned)
+
+        private$enroll_time_with_redundant <-
+          c(tail(private$enroll_time, number_dropped),
+            private$enroll_time_with_redundant)
+        private$enroll_time <- head(private$enroll_time, number_planned - number_dropped)
+
+      }else if(nrow(private$get_trial_data()) < private$get_number_patients()){
 
         number_new_patients <- private$get_number_patients() - nrow(private$get_trial_data())
         if(length(private$enroll_time_with_redundant) < number_new_patients){
@@ -4361,7 +4608,7 @@ Trials <- R6::R6Class(
     ## n_patients is greater than remaining patients as planned.
     enroll_patients = function(n_patients = NULL){
 
-      if(!self$has_arm()){
+      if(!private$has_arm()){
         stop('No arm is added in the trial yet. Patient cannot be enrolled. ')
       }
 
@@ -4539,7 +4786,7 @@ Trials <- R6::R6Class(
         ## and any milestone crossover triplets) to the freshly generated batch.
         patient_data <- private$apply_regimens(
           patient_data,
-          seq_len(private$get_regimen()$get_number_treatment_allocator()))
+          seq_len(private_of(private$get_regimen())$get_number_treatment_allocator()))
       }
 
       private$trial_data <- bind_rows(private$get_trial_data(), patient_data)

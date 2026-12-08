@@ -52,7 +52,7 @@ test_that("add_arms captures independent copies of external arms", {
                          priv_b$arms[["trt"]]$get_endpoints()[[1]]))
 
   ## mutating the external arm after registration does not reach the trial
-  ext_trt$update_endpoint_generator(c("biomarker", "pfs"), own_rng, prev = 1)
+  private_of(ext_trt)$update_endpoint_generator(c("biomarker", "pfs"), own_rng, prev = 1)
   expect_lt(arm_prev(priv_a$arms[["trt"]]), .7)
 
   ## an in-trial update_generator() does not reach the external arm or the
@@ -118,7 +118,7 @@ test_that("reset installs fresh clones distinct from the snapshot", {
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
   priv <- tr$.__enclos_env__$private
-  tr$reset()
+  private_of(tr)$reset()
   for (arm_ in c("pbo", "trt")) {
     expect_false(identical(priv$arms[[arm_]], priv$.snapshot$arms[[arm_]]))
     expect_false(identical(priv$arms[[arm_]]$get_endpoints()[[1]],
@@ -209,9 +209,9 @@ test_that("crossover() leaves the externally supplied regimen unchanged", {
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
   ## the in-run triplet reached only the trial-owned regimen
-  expect_identical(rg$get_number_treatment_allocator(), 1L)
+  expect_identical(private_of(rg)$get_number_treatment_allocator(), 1L)
   expect_identical(
-    tr$.__enclos_env__$private$regimen$get_number_treatment_allocator(), 2L)
+    private_of(private_of(tr)$regimen)$get_number_treatment_allocator(), 2L)
 })
 
 

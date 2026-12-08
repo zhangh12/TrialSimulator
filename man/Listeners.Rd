@@ -21,12 +21,6 @@ useful to end users.
 \item \code{$add_milestones()} register milestone(s) with the listener.
 \item \code{$get_milestone_names()} return names of registered milestones.
 }
-
-\strong{Internal machinery.} The remaining public methods
-(\code{$monitor()}, \code{$mute()} and \code{$reset()}) are public only
-because they are invoked on a listener object by other components of the
-package (controllers), which R6 cannot grant through private members.
-Users should not call them directly.
 }
 \examples{
 ##
@@ -51,9 +45,6 @@ listener$add_milestones(interim, final)
 \item \href{#method-Listeners-new}{\code{Listeners$new()}}
 \item \href{#method-Listeners-add_milestones}{\code{Listeners$add_milestones()}}
 \item \href{#method-Listeners-get_milestone_names}{\code{Listeners$get_milestone_names()}}
-\item \href{#method-Listeners-monitor}{\code{Listeners$monitor()}}
-\item \href{#method-Listeners-mute}{\code{Listeners$mute()}}
-\item \href{#method-Listeners-reset}{\code{Listeners$reset()}}
 \item \href{#method-Listeners-clone}{\code{Listeners$clone()}}
 }
 }
@@ -78,10 +69,10 @@ initialize a listener
 \if{html}{\out{<a id="method-Listeners-add_milestones"></a>}}
 \if{latex}{\out{\hypertarget{method-Listeners-add_milestones}{}}}
 \subsection{Method \code{add_milestones()}}{
-register milestones with listener. Order in \code{...} matter
-as they are scanned and triggered in that order. It is users'
-responsibility to use reasonable order when calling this function,
-otherwise, the result of \code{Listeners$monitor()} can be problematic.
+register milestones with listener. Milestones are triggered in the
+order of time, which is determined as the trial goes, so they can be
+registered in any order. Milestones triggered at the same time are
+executed in the order of registration.
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Listeners$add_milestones(...)}\if{html}{\out{</div>}}
 }
@@ -117,59 +108,6 @@ listener$add_milestones(interim, final)
 return names of registered milestones
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Listeners$get_milestone_names()}\if{html}{\out{</div>}}
-}
-
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Listeners-monitor"></a>}}
-\if{latex}{\out{\hypertarget{method-Listeners-monitor}{}}}
-\subsection{Method \code{monitor()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-scan, check, and trigger registered milestones.
-Milestones are triggered in the order when calling
-\code{Listener$add_milestones}.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Listeners$monitor(trial)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{trial}}{a \code{Trial} object.}
-}
-\if{html}{\out{</div>}}
-}
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Listeners-mute"></a>}}
-\if{latex}{\out{\hypertarget{method-Listeners-mute}{}}}
-\subsection{Method \code{mute()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-mute all messages (not including warnings)
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Listeners$mute(silent)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{silent}}{logical.}
-}
-\if{html}{\out{</div>}}
-}
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Listeners-reset"></a>}}
-\if{latex}{\out{\hypertarget{method-Listeners-reset}{}}}
-\subsection{Method \code{reset()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-reset all milestones registered to the listener. Usually, this is called
-before a controller can run additional replicates of simulation.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Listeners$reset()}\if{html}{\out{</div>}}
 }
 
 }

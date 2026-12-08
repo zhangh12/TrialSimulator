@@ -328,7 +328,7 @@ test_that("update_generator does not leak across replicates", {
   a <- make_biomarker_arm("a")
   b <- a$clone(deep = TRUE)
   expect_false(identical(a$get_endpoints()[[1]], b$get_endpoints()[[1]]))
-  a$update_endpoint_generator(c("biomarker", "pfs"), rng, prev = 1)
+  private_of(a)$update_endpoint_generator(c("biomarker", "pfs"), rng, prev = 1)
   set.seed(1)
   expect_lt(mean(b$get_endpoints()[[1]]$get_generator()(500)$biomarker), .7)
 
@@ -705,8 +705,9 @@ test_that("update_accrual_rate after enrollment completes re-plans resize reserv
 
   expect_equal(nrow(d), 450)
   expect_equal(nrow(added), 50)
-  # added patients follow the new 10/month curve from the update milestone
-  expect_equal(min(added$enroll_time), 20 + 1 / 10, tolerance = 1e-9)
+  # added patients follow the new 10/month curve, and are enrolled after
+  # the milestone that resizes the trial
+  expect_equal(min(added$enroll_time), 22 + 1 / 10, tolerance = 1e-9)
   expect_true(all(abs(diff(sort(added$enroll_time)) - 1 / 10) < 1e-9))
 })
 

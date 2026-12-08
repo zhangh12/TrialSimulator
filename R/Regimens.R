@@ -108,29 +108,27 @@ Regimens <- R6::R6Class(
                '> not found in any of `what`, `when`, or `how` functions. ')
         }
 
-      },
+      }
+  ),
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return number of treatment allocators for regimen
+  private = list(
+    ## @description
+    ## return number of treatment allocators for regimen
     get_number_treatment_allocator = function(){
       length(private$treatment_allocator)
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return user-defined new treatment for a patient
-    #' @param index integer. Index of allocator. Return all allocators if \code{NULL}.
+    ## @description
+    ## return user-defined new treatment for a patient
+    ## @param index integer. Index of allocator. Return all allocators if \code{NULL}.
     get_treatment_allocator = function(index = NULL){
       if(is.null(index)){
         return(private$treatment_allocator)
       }else{
         stopifnot(is.wholenumber(index) && index > 0)
         stopifnot(length(index) == 1)
-        if(index > self$get_number_treatment_allocator()){
-          stop('There are only <', self$get_number_treatment_allocator(),
+        if(index > private$get_number_treatment_allocator()){
+          stop('There are only <', private$get_number_treatment_allocator(),
                '> treatment allocators, and cannot request for the <',
                index, '>th. ')
         }
@@ -138,11 +136,9 @@ Regimens <- R6::R6Class(
       }
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return user-defined time selector
-    #' @param index integer. Index of selector. Return all selectors if \code{NULL}.
+    ## @description
+    ## return user-defined time selector
+    ## @param index integer. Index of selector. Return all selectors if \code{NULL}.
     get_time_selector = function(index = NULL){
       if(is.null(index)){
         return(private$time_selector)
@@ -158,11 +154,9 @@ Regimens <- R6::R6Class(
       }
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return user-defined endpoint data modifier
-    #' @param index integer. Index of selector. Return all modifiers if \code{NULL}.
+    ## @description
+    ## return user-defined endpoint data modifier
+    ## @param index integer. Index of selector. Return all modifiers if \code{NULL}.
     get_data_modifier = function(index = NULL){
       if(is.null(index)){
         return(private$data_modifier)
@@ -178,38 +172,30 @@ Regimens <- R6::R6Class(
       }
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return pre-bound arguments for the i-th treatment allocator
-    #' @param index integer.
+    ## @description
+    ## return pre-bound arguments for the i-th treatment allocator
+    ## @param index integer.
     get_treatment_allocator_args = function(index){
       private$what_args[[index]]
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return pre-bound arguments for the i-th time selector
-    #' @param index integer.
+    ## @description
+    ## return pre-bound arguments for the i-th time selector
+    ## @param index integer.
     get_time_selector_args = function(index){
       private$when_args[[index]]
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return pre-bound arguments for the i-th data modifier
-    #' @param index integer.
+    ## @description
+    ## return pre-bound arguments for the i-th data modifier
+    ## @param index integer.
     get_data_modifier_args = function(index){
       private$how_args[[index]]
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return the earliest crossover calendar time of triplet(s)
-    #' @param index integer. Index of triplet. Return all if \code{NULL}.
+    ## @description
+    ## return the earliest crossover calendar time of triplet(s)
+    ## @param index integer. Index of triplet. Return all if \code{NULL}.
     get_earliest_crossover_calendar_time = function(index = NULL){
       if(is.null(index)){
         return(private$earliest_crossover_calendar_time)
@@ -217,19 +203,17 @@ Regimens <- R6::R6Class(
       private$earliest_crossover_calendar_time[[index]]
     },
 
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' append one more triplet to the regimen. Used by milestone-triggered
-    #' crossover to stack a new \code{what}/\code{when}/\code{how} (with its own
-    #' \code{earliest_crossover_calendar_time}) onto an existing regimen without
-    #' overwriting earlier triplets. Triplets are executed in append order.
-    #'
-    #' @param what,when,how see \code{regimen()}.
-    #' @param earliest_crossover_calendar_time numeric. Earliest calendar time
-    #' for the appended triplet. A positive value marks it as a crossover.
-    #' @param ... (optional) named arguments routed to \code{what}, \code{when},
-    #' and/or \code{how}.
+    ## @description
+    ## append one more triplet to the regimen. Used by milestone-triggered
+    ## crossover to stack a new \code{what}/\code{when}/\code{how} (with its own
+    ## \code{earliest_crossover_calendar_time}) onto an existing regimen without
+    ## overwriting earlier triplets. Triplets are executed in append order.
+    ##
+    ## @param what,when,how see \code{regimen()}.
+    ## @param earliest_crossover_calendar_time numeric. Earliest calendar time
+    ## for the appended triplet. A positive value marks it as a crossover.
+    ## @param ... (optional) named arguments routed to \code{what}, \code{when},
+    ## and/or \code{how}.
     append_triplet = function(what, when, how, ...,
                               earliest_crossover_calendar_time = 0){
 
@@ -259,10 +243,8 @@ Regimens <- R6::R6Class(
       private$earliest_crossover_calendar_time <- c(private$earliest_crossover_calendar_time, rep(earliest_crossover_calendar_time, n_new))
 
       invisible(self)
-    }
-  ),
+    },
 
-  private = list(
     treatment_allocator = NULL,
     time_selector = NULL,
     data_modifier = NULL,

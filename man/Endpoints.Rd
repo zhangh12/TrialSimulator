@@ -26,12 +26,6 @@ In addition, \code{$test_generator()}, \code{$get_generator()} and
 examples and vignettes to help users understand how this class works,
 but they are not needed at all in formal simulation once users know how
 to use this package.
-
-\strong{Internal machinery.} The remaining public methods
-(\code{$get_uid()} and \code{$update_generator()}) are public only because
-they are invoked on an endpoint object by other components of the package
-(arms), which R6 cannot grant through private members. Users should not
-call them directly.
 }
 \examples{
 # Instead of using Endpoints$new(), please use endpoint(), a user-friendly
@@ -66,8 +60,6 @@ print(ep, categorical_vars = 'y')
 \item \href{#method-Endpoints-new}{\code{Endpoints$new()}}
 \item \href{#method-Endpoints-test_generator}{\code{Endpoints$test_generator()}}
 \item \href{#method-Endpoints-get_generator}{\code{Endpoints$get_generator()}}
-\item \href{#method-Endpoints-update_generator}{\code{Endpoints$update_generator()}}
-\item \href{#method-Endpoints-get_uid}{\code{Endpoints$get_uid()}}
 \item \href{#method-Endpoints-get_name}{\code{Endpoints$get_name()}}
 \item \href{#method-Endpoints-print}{\code{Endpoints$print()}}
 \item \href{#method-Endpoints-clone}{\code{Endpoints$clone()}}
@@ -174,40 +166,6 @@ simulation.
 return random number generator of an endpoint
 \subsection{Usage}{
 \if{html}{\out{<div class="r">}}\preformatted{Endpoints$get_generator()}\if{html}{\out{</div>}}
-}
-
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Endpoints-update_generator"></a>}}
-\if{latex}{\out{\hypertarget{method-Endpoints-update_generator}{}}}
-\subsection{Method \code{update_generator()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-update endpoint generator
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Endpoints$update_generator(generator, ...)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{generator}}{a random number generation (RNG) function.
-See \code{generator} of \code{endpoint()}.}
-
-\item{\code{...}}{optional arguments for \code{generator}.}
-}
-\if{html}{\out{</div>}}
-}
-}
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Endpoints-get_uid"></a>}}
-\if{latex}{\out{\hypertarget{method-Endpoints-get_uid}{}}}
-\subsection{Method \code{get_uid()}}{
-\strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-
-return uid
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{Endpoints$get_uid()}\if{html}{\out{</div>}}
 }
 
 }

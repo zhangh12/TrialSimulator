@@ -1,3 +1,41 @@
+# TrialSimulator 1.41.0
+
+## Updates
+
+- New function `sync()` runs trials of several controllers together on the same calendar time, e.g., `sync(controller(trial1, listener1), controller(trial2, listener2))$run(n = 1000)`. Milestones of all trials are triggered in the order of time, and outputs stay in the controllers. Parallel execution is supported.
+- New condition `at()` triggers a milestone of a trial based on another trial in `sync()`: when a milestone of that trial is triggered, e.g., `at('T1', 'interim')`, or when a condition is met in that trial, e.g., `at('T1', enrollment(n = 300))`. A trial should update or cancel a milestone waiting for a trial that is stopped by `stop_trial()` when that trial is stopped, otherwise the simulation stops with an error.
+- `get_custom_data()` and `get()` have a new argument `from` to read custom data saved by another trial in `sync()`, e.g., a decision made at its interim analysis.
+- New function `cancel_milestone()` cancels milestones that are not triggered yet within an action function. Their time is saved as `Inf`.
+- New vignette [Simulating More Than One Trial](https://zhangh12.github.io/TrialSimulator/articles/multipleTrials.html).
+- Column `triggered` of `summarizeMilestoneTime()` is renamed `triggered (%)`, and is now the percentage of replicates in which a milestone is triggered.
+- `plot()` of `summarizeMilestoneTime()` shows labels of milestones horizontally, and wraps long ones.
+- Methods of classes `Trials`, `Listeners`, `Milestones`, `Arms`, `Endpoints` and `Regimens` documented as internal machinery are no longer public, e.g., `Trials$event_plot()` and `Trials$reset()`; methods for users are unchanged.
+
+## Bug fixes
+
+- The warning about a data snapshot without any event or readout is now raised whenever it applies. It used to be raised only if no enrolled patient had been followed.
+- Messages and errors of `stop_trial()`, `update_milestone()`, `stop_followup()` and `update_accrual_rate()` now name the milestone whose action function calls them when milestones are triggered at the same time. They used to name the first of those milestones.
+
+# TrialSimulator 1.40.0
+
+## Updates
+
+- Milestones are now triggered in the order of time, whatever the order of registration in `add_milestones()`. The order is determined as the trial goes and can differ between replicates. Milestones registered in the order of time give the same results as before.
+- New function `stop_trial()` stops a trial at the current milestone. Milestones that are not yet triggered are skipped, and their time is saved as `Inf` in the output.
+- A milestone triggered before the first patient is enrolled no longer raises the warning about a data snapshot without event.
+- `summarizeMilestoneTime()` reports the proportion of replicates in which a milestone is triggered in a new column `triggered`, and summarizes its time in those replicates.
+
+# TrialSimulator 1.39.1
+
+## Updates
+
+- `resize()` can now reduce the sample size, down to the number of patients enrolled by the current milestone. Resizing to that number stops enrollment while enrolled patients are still followed.
+
+## Bug fixes
+
+- A milestone can now be triggered before the first patient is enrolled, e.g., when accrual starts with a pause. It used to fail with an obscure error.
+- `resize()` now enrolls the added patients after the current milestone. They used to be enrolled in the past when planned enrollment was completed before the milestone.
+
 # TrialSimulator 1.39.0
 
 ## Bug fixes

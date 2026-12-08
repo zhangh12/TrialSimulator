@@ -17,6 +17,8 @@ reference:
   - milestone
   - listener
   - controller
+  - sync
+  - at
   - calendarTime
   - enrollment
   - eventNumber
@@ -33,6 +35,8 @@ reference:
   - stop_followup
   - update_accrual_rate
   - update_milestone
+  - cancel_milestone
+  - stop_trial
 - title: Statistical analysis
   desc: Model fitting and multiplicity-controlled testing.
   contents:
@@ -72,6 +76,7 @@ reference:
   - Milestones
   - Listeners
   - Controllers
+  - Syncs
   - Regimens
 - title: internal
   contents:

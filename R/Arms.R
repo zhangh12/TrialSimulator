@@ -18,13 +18,6 @@
 #' users understand how this class works, but they are not needed at all in
 #' formal simulation once users know how to use this package.
 #'
-#' \strong{Internal machinery.} The remaining public methods
-#' (\code{$get_name()}, \code{$get_endpoints_name()}, \code{$has_endpoint()}
-#' and \code{$update_endpoint_generator()}) are public only because they are
-#' invoked on an arm object by other components of the package (trials),
-#' which R6 cannot grant through private members. Users should not call them
-#' directly.
-#'
 #' @docType class
 #'
 #' @examples
@@ -95,67 +88,18 @@ Arms <- R6::R6Class(
 
       for(ep in endpoint_list){
         stopifnot(inherits(ep, 'Endpoints'))
-        if(ep$get_uid() %in% names(private$endpoints)){
-          stop('Endpoint <', ep$get_uid(), '> is already in the arm <',
-               self$get_name(), '>. ')
+        if(private_of(ep)$get_uid() %in% names(private$endpoints)){
+          stop('Endpoint <', private_of(ep)$get_uid(), '> is already in the arm <',
+               private$get_name(), '>. ')
         }
-        private$endpoints[[ep$get_uid()]] <- ep
+        private$endpoints[[private_of(ep)$get_uid()]] <- ep
       }
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return name of arm.
-    get_name = function(){
-      private$name
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' check if the arm has any endpoint. Return \code{TRUE} or \code{FALSE}.
-    has_endpoint = function(){
-      private$get_number_endpoints() > 0
     },
 
     #' @description
     #' return a list of endpoints in the arm.
     get_endpoints = function(){
       private$endpoints
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' return name of endpoints registered to the arm.
-    get_endpoints_name = function(){
-      lapply(
-        self$get_endpoints(),
-        function(ep){
-          ep$get_name()
-        }
-      ) %>%
-        unlist() %>%
-        unname()
-    },
-
-    #' @description
-    #' \strong{INTERNAL MACHINERY: DO NOT CALL THIS METHOD DIRECTLY.}
-    #'
-    #' update generator of an endpoint object
-    #'
-    #' @param endpoint_name character. A vector of endpoint names whose
-    #' generator is updated.
-    #' @param generator a random number generation (RNG) function.
-    #' See \code{generator} of \code{endpoint()}.
-    #' @param ... optional arguments for \code{generator}.
-    update_endpoint_generator = function(endpoint_name, generator, ...){
-
-      ## radix sort mirrors the canonical uid built in Endpoints$initialize()
-      uid <- paste0(sort(endpoint_name, method = 'radix'), collapse = '/')
-      private$endpoints[[uid]]$update_generator(generator, ...)
-
     },
 
     #' @description
@@ -184,7 +128,7 @@ Arms <- R6::R6Class(
             filter_conditions_mask(dat, private$inclusion_filters)
           }, error = function(e){
             stop(
-              'Error in filtering data for arm <', self$get_name(), '>: \n',
+              'Error in filtering data for arm <', private$get_name(), '>: \n',
               'Inclusion criteria: \n', private$inclusion_criteria, '\n',
               'Error message: \n', e$message
             )
@@ -195,7 +139,7 @@ Arms <- R6::R6Class(
 
         if(nrow(dat) == 0){
           stop('No data meets inclusion criteria of arm <',
-               self$get_name(), '>: \n', private$inclusion_criteria)
+               private$get_name(), '>: \n', private$inclusion_criteria)
         }
 
         arm_data <- rbind(arm_data, dat)
@@ -215,18 +159,18 @@ Arms <- R6::R6Class(
       reset <- "" ## "\033[0m"  # Reset to default color
       logo <- '\u2695\u2695' ## stringi::stri_escape_unicode('⚕')
 
-      # cat(white_text_blue_bg, logo, 'Arm Name: ', self$get_name(), reset, '\n')
+      # cat(white_text_blue_bg, logo, 'Arm Name: ', private$get_name(), reset, '\n')
       # cat(white_text_blue_bg, logo, '# of Endpoints: ', self$get_number_endpoints(), reset, '\n')
       # cat(white_text_blue_bg, logo, 'Registered Endpoints: ',
-      #     paste0(self$get_endpoints_name(), collapse = ', '), reset, '\n')
+      #     paste0(private$get_endpoints_name(), collapse = ', '), reset, '\n')
 
-      title <- paste0('Arm Name: ', self$get_name())
+      title <- paste0('Arm Name: ', private$get_name())
       sub_title <- paste0('Endpoints (',
                           private$get_number_endpoints(), '):',
-                          paste0(self$get_endpoints_name(), collapse = ', '))
+                          paste0(private$get_endpoints_name(), collapse = ', '))
 
       dat <- self$generate_data(n_patients_in_arm = 1e4)
-      vars <- self$get_endpoints_name()
+      vars <- private$get_endpoints_name()
       event_vars <- intersect(paste0(vars, '_event'), names(dat))
       tte_vars <- gsub('_event$', '', event_vars)
       exclude_vars <- grep('_readout$', names(dat), value = TRUE)
@@ -269,6 +213,47 @@ Arms <- R6::R6Class(
   ),
 
   private = list(
+    ## @description
+    ## return name of arm.
+    get_name = function(){
+      private$name
+    },
+
+    ## @description
+    ## check if the arm has any endpoint. Return \code{TRUE} or \code{FALSE}.
+    has_endpoint = function(){
+      private$get_number_endpoints() > 0
+    },
+
+    ## @description
+    ## return name of endpoints registered to the arm.
+    get_endpoints_name = function(){
+      lapply(
+        self$get_endpoints(),
+        function(ep){
+          ep$get_name()
+        }
+      ) %>%
+        unlist() %>%
+        unname()
+    },
+
+    ## @description
+    ## update generator of an endpoint object
+    ##
+    ## @param endpoint_name character. A vector of endpoint names whose
+    ## generator is updated.
+    ## @param generator a random number generation (RNG) function.
+    ## See \code{generator} of \code{endpoint()}.
+    ## @param ... optional arguments for \code{generator}.
+    update_endpoint_generator = function(endpoint_name, generator, ...){
+
+      ## radix sort mirrors the canonical uid built in Endpoints$initialize()
+      uid <- paste0(sort(endpoint_name, method = 'radix'), collapse = '/')
+      private_of(private$endpoints[[uid]])$update_generator(generator, ...)
+
+    },
+
     name = NULL,
     inclusion_filters = NULL,
     ## deparsed inclusion criteria for error messages; see initialize()

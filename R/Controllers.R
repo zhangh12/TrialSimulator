@@ -53,21 +53,21 @@ Controllers <- R6::R6Class(
     ## @description
     ## mute all messages (not including warnings).
     mute = function(){
-      private$get_trial()$mute(private$silent)
-      private$get_listener()$mute(private$silent)
+      private_of(private$get_trial())$mute(private$silent)
+      private_of(private$get_listener())$mute(private$silent)
     },
 
     run_ = function(plot_event = TRUE, silent = FALSE){
 
       private$silent <- silent
       private$mute()
-      ## re-applied at every replicate, like mute(): trial$reset() restores
+      ## re-applied at every replicate, like mute(): private_of(trial)$reset() restores
       ## the snapshot value of the underlying field between replicates.
-      private$get_trial()$tidy_output(private$tidy)
+      private_of(private$get_trial())$tidy_output(private$tidy)
 
-      private$get_listener()$monitor(private$get_trial())
+      private_of(private$get_listener())$monitor(private$get_trial())
       if(plot_event){
-        private$get_trial()$event_plot()
+        private_of(private$get_trial())$event_plot()
       }
 
     },
@@ -169,52 +169,15 @@ Controllers <- R6::R6Class(
           for(i in seq_len(n_workers)){
             tasks[[i]] <- mirai::mirai(
               {
+                ## attached for action functions defined by users, which
+                ## call functions of the package
                 library(TrialSimulator)
-
-                trial <- unserialize(trial_raw)
-                listener <- unserialize(listener_raw)
-
-                outputs <- vector('list', reps)
-                error_msg <- NULL
-
-                ## R uses Mersenne-Twister streams by default to generate
-                ## random numbers, which theoretically is not safe for parallel,
-                ## but the chance of getting wrong is low given the extremely
-                ## long period it has (2^19937 - 1).
-                ## The packages parallel and mirai use L'Ecuyer-CMRG streams.
-                ## The reason why I use Mersenne-Twister:
-                ## 1.
-                RNGkind('default')
-                for(j in seq_len(reps)){
-                  trial$reset()
-                  listener$reset()
-
-                  trial$mute(silent)
-                  listener$mute(silent)
-                  trial$tidy_output(tidy)
-
-                  run_ok <- tryCatch(
-                    {
-                      listener$monitor(trial)
-                      TRUE
-                    },
-                    error = function(e){
-                      trial$save(e$message, 'error_message', overwrite = TRUE)
-                      error_msg <<- e$message
-                      FALSE
-                    }
-                  )
-
-                  outputs[[j]] <- trial$get_output()
-
-                  if(!run_ok) break
-                }
-
-                list(output = dplyr::bind_rows(outputs), error = error_msg)
+                run_controller_on_worker(trial_raw, listener_raw, reps,
+                                         silent, tidy)
               },
+              run_controller_on_worker = run_controller_on_worker,
               trial_raw = trial_raw,
               listener_raw = listener_raw,
-              #worker_seed = worker_seeds[i],
               reps = reps_per_worker[i],
               silent = silent,
               tidy = private$tidy
@@ -267,8 +230,8 @@ Controllers <- R6::R6Class(
     #' and the milestones are restored to their as-designed version.
     #'
     reset = function(){
-      private$get_trial()$reset()
-      private$get_listener()$reset()
+      private_of(private$get_trial())$reset()
+      private_of(private$get_listener())$reset()
       private$has_run <- FALSE
     },
 
@@ -369,7 +332,7 @@ Controllers <- R6::R6Class(
       ## its last replicate; without this guard it fails later at the first
       ## milestone with a misleading message (or worse, snapshots the
       ## mutated arms).
-      if(private$get_trial()$has_been_run()){
+      if(private_of(private$get_trial())$has_been_run()){
         stop('The trial registered to this controller has already been ',
              'run and is no longer in its as-designed state. ',
              'Call reset() on a controller of this trial before running ',
@@ -389,9 +352,9 @@ Controllers <- R6::R6Class(
       ## session; restore its milestones to the as-designed state (triggered
       ## flag cleared, original condition/action) so stale state cannot
       ## silently suppress milestones. A no-op for a fresh listener.
-      private$get_listener()$reset()
+      private_of(private$get_listener())$reset()
 
-      private$get_trial()$make_arms_snapshot()
+      private_of(private$get_trial())$make_arms_snapshot()
       private$output <- NULL
 
       if(plot_event){
@@ -413,3 +376,55 @@ Controllers <- R6::R6Class(
   )
 
 )
+
+## Run replicates of a trial on a parallel worker. It is defined in the
+## package namespace, so that it is shipped to the worker with access to
+## internal functions of the package.
+## @param trial_raw,listener_raw serialized trial and listener.
+## @param reps number of replicates to run on the worker.
+## @return a list of the output data frame and the error message (NULL if
+## no error).
+run_controller_on_worker <- function(trial_raw, listener_raw, reps, silent,
+                                     tidy){
+
+  trial <- unserialize(trial_raw)
+  listener <- unserialize(listener_raw)
+
+  outputs <- vector('list', reps)
+  error_msg <- NULL
+
+  ## R uses Mersenne-Twister streams by default to generate
+  ## random numbers, which theoretically is not safe for parallel,
+  ## but the chance of getting wrong is low given the extremely
+  ## long period it has (2^19937 - 1).
+  ## The packages parallel and mirai use L'Ecuyer-CMRG streams.
+  ## The reason why I use Mersenne-Twister:
+  ## 1.
+  RNGkind('default')
+  for(j in seq_len(reps)){
+    private_of(trial)$reset()
+    private_of(listener)$reset()
+
+    private_of(trial)$mute(silent)
+    private_of(listener)$mute(silent)
+    private_of(trial)$tidy_output(tidy)
+
+    run_ok <- tryCatch(
+      {
+        private_of(listener)$monitor(trial)
+        TRUE
+      },
+      error = function(e){
+        trial$save(e$message, 'error_message', overwrite = TRUE)
+        error_msg <<- e$message
+        FALSE
+      }
+    )
+
+    outputs[[j]] <- trial$get_output()
+
+    if(!run_ok) break
+  }
+
+  list(output = dplyr::bind_rows(outputs), error = error_msg)
+}

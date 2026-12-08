@@ -202,9 +202,9 @@ test_that('regimen() routes ... to the correct function only (no overlap)', {
 
   reg <- regimen(what_fn, when_fn, how_fn, prob = 0.3, delay = 5, factor = 1.2)
 
-  expect_equal(reg$get_treatment_allocator_args(1), list(prob = 0.3))
-  expect_equal(reg$get_time_selector_args(1),        list(delay = 5))
-  expect_equal(reg$get_data_modifier_args(1),        list(factor = 1.2))
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1), list(prob = 0.3))
+  expect_equal(private_of(reg)$get_time_selector_args(1),        list(delay = 5))
+  expect_equal(private_of(reg)$get_data_modifier_args(1),        list(factor = 1.2))
 })
 
 test_that('regimen() routes a shared arg to all matching functions across slots', {
@@ -215,9 +215,9 @@ test_that('regimen() routes a shared arg to all matching functions across slots'
 
   reg <- regimen(what_fn, when_fn, how_fn, scale = 2.0)
 
-  expect_equal(reg$get_treatment_allocator_args(1), list(scale = 2.0))
-  expect_equal(reg$get_time_selector_args(1),        list())
-  expect_equal(reg$get_data_modifier_args(1),        list(scale = 2.0))
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1), list(scale = 2.0))
+  expect_equal(private_of(reg)$get_time_selector_args(1),        list())
+  expect_equal(private_of(reg)$get_data_modifier_args(1),        list(scale = 2.0))
 })
 
 test_that('regimen() routes shared arg across different slots (cross-slot)', {
@@ -229,9 +229,9 @@ test_that('regimen() routes shared arg across different slots (cross-slot)', {
 
   reg <- regimen(what_fn, when_fn, how_fn, a = 'aaaaa')
 
-  expect_equal(reg$get_treatment_allocator_args(1)$a, 'aaaaa')
-  expect_equal(reg$get_time_selector_args(1)$a,        'aaaaa')
-  expect_equal(reg$get_data_modifier_args(1),          list())
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1)$a, 'aaaaa')
+  expect_equal(private_of(reg)$get_time_selector_args(1)$a,        'aaaaa')
+  expect_equal(private_of(reg)$get_data_modifier_args(1),          list())
 })
 
 ## ---- List-of-functions form (mirrors test3.r) --------------------------------
@@ -262,12 +262,12 @@ test_that('regimen() routes args correctly across lists of functions', {
     a = 'aaaaa', c = 'ccccc'
   )
 
-  expect_equal(reg$get_treatment_allocator_args(1), list(a = 'aaaaa'))
-  expect_equal(reg$get_treatment_allocator_args(2), list(a = 'aaaaa'))
-  expect_equal(reg$get_time_selector_args(1),        list(a = 'aaaaa'))
-  expect_equal(reg$get_time_selector_args(2),        list(c = 'ccccc'))
-  expect_equal(reg$get_data_modifier_args(1),        list(c = 'ccccc'))
-  expect_equal(reg$get_data_modifier_args(2),        list(c = 'ccccc'))
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1), list(a = 'aaaaa'))
+  expect_equal(private_of(reg)$get_treatment_allocator_args(2), list(a = 'aaaaa'))
+  expect_equal(private_of(reg)$get_time_selector_args(1),        list(a = 'aaaaa'))
+  expect_equal(private_of(reg)$get_time_selector_args(2),        list(c = 'ccccc'))
+  expect_equal(private_of(reg)$get_data_modifier_args(1),        list(c = 'ccccc'))
+  expect_equal(private_of(reg)$get_data_modifier_args(2),        list(c = 'ccccc'))
 })
 
 test_that('regimen() does not require args that have defaults everywhere', {
@@ -292,7 +292,7 @@ test_that('regimen() captures variable values eagerly', {
   reg <- regimen(what_fn, when_fn, how_fn, prob = p)
   p <- 0.1   # mutate after construction
 
-  expect_equal(reg$get_treatment_allocator_args(1)$prob, 0.7)
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1)$prob, 0.7)
 })
 
 ## ---- Function with ... in formals -------------------------------------------
@@ -305,8 +305,8 @@ test_that('regimen() passes all dots to a function that declares ...', {
 
   reg <- regimen(what_fn, when_fn, how_fn, prob = 0.5, delay = 3)
 
-  expect_equal(reg$get_treatment_allocator_args(1), list(prob = 0.5, delay = 3))
-  expect_equal(reg$get_time_selector_args(1),        list())
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1), list(prob = 0.5, delay = 3))
+  expect_equal(private_of(reg)$get_time_selector_args(1),        list())
 })
 
 ## ---- expandRegimen ----------------------------------------------------------
@@ -375,9 +375,9 @@ test_that('regimen() with no ... is backward compatible', {
   expect_no_error(regimen(what_fn, when_fn, how_fn))
 
   reg <- regimen(what_fn, when_fn, how_fn)
-  expect_equal(reg$get_treatment_allocator_args(1), list())
-  expect_equal(reg$get_time_selector_args(1),        list())
-  expect_equal(reg$get_data_modifier_args(1),        list())
+  expect_equal(private_of(reg)$get_treatment_allocator_args(1), list())
+  expect_equal(private_of(reg)$get_time_selector_args(1),        list())
+  expect_equal(private_of(reg)$get_data_modifier_args(1),        list())
 })
 
 ## ---- Error cases ------------------------------------------------------------

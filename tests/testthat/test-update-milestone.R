@@ -132,7 +132,7 @@ test_that("as-designed when/action are restored between replicates", {
   expect_false(identical(final_ms$.__enclos_env__$private$get_action(), action_orig))
 
   ## ... and reset() restores the as-designed milestone exactly
-  lstn$reset()
+  private_of(lstn)$reset()
   expect_identical(final_ms$.__enclos_env__$private$get_trigger_condition(), when_orig)
   expect_identical(final_ms$.__enclos_env__$private$get_action(), action_orig)
 })
@@ -306,16 +306,16 @@ test_that("milestone setters defend against direct misuse", {
   lstn$add_milestones(ms)
   controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
 
-  expect_error(ms$set_trigger_condition(calendarTime(time = 9)),
+  expect_error(private_of(ms)$set_trigger_condition(calendarTime(time = 9)),
                "already been triggered")
-  expect_error(ms$set_action_function(doNothing),
+  expect_error(private_of(ms)$set_action_function(doNothing),
                "already been triggered")
 
   # an untriggered milestone still validates the replacement itself
   ms2 <- milestone(name = "fresh", when = calendarTime(time = 5))
-  expect_error(ms2$set_trigger_condition(10),
+  expect_error(private_of(ms2)$set_trigger_condition(10),
                "should be created by functions")
-  expect_error(ms2$set_action_function("not a function"),
+  expect_error(private_of(ms2)$set_action_function("not a function"),
                "must be a function")
 })
 
@@ -397,32 +397,32 @@ test_that("condition-update and action-update of one milestone commute", {
 })
 
 
-test_that("an update breaking chronological order is caught by the guard", {
+test_that("an update can change the order in which milestones are triggered", {
 
-  ## milestones must trigger in registration order; an update that makes a
-  ## later-registered milestone fire before an earlier one aborts with the
-  ## backward-clock error raised by lock_data() before any state is touched
-  ## (save_milestone_time() re-checks the same invariant afterwards)
-  expect_error(
-    {
-      pbo <- make_arm("pbo", 10)
-      trt <- make_arm("trt", 12)
-      tr <- make_trial()
-      add_arms(tr, sample_ratio = c(1, 1), pbo, trt)
-      interim <- milestone(name = "interim", when = calendarTime(time = 8),
-                           action = function(trial) {
-                             update_milestone(trial, 'm2',
-                                              when = calendarTime(time = 15))
-                             update_milestone(trial, 'final',
-                                              when = eventNumber(endpoint = 'pfs',
-                                                                 n = 120))
-                           })
-      m2 <- milestone(name = "m2", when = calendarTime(time = 12))
-      final <- milestone(name = "final",
-                         when = eventNumber(endpoint = 'pfs', n = 100))
-      lstn <- listener(silent = TRUE)
-      lstn$add_milestones(interim, m2, final)
-      controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
-    },
-    "Cannot lock data for milestone <final>")
+  ## <final> is registered after <m2>, but the updates made at <interim>
+  ## move <m2> to calendar 15, later than <final> (120 events)
+  pbo <- make_arm("pbo", 10)
+  trt <- make_arm("trt", 12)
+  tr <- make_trial()
+  add_arms(tr, sample_ratio = c(1, 1), pbo, trt)
+  interim <- milestone(name = "interim", when = calendarTime(time = 8),
+                       action = function(trial) {
+                         update_milestone(trial, 'm2',
+                                          when = calendarTime(time = 15))
+                         update_milestone(trial, 'final',
+                                          when = eventNumber(endpoint = 'pfs',
+                                                             n = 120))
+                       })
+  m2 <- milestone(name = "m2", when = calendarTime(time = 12))
+  final <- milestone(name = "final",
+                     when = eventNumber(endpoint = 'pfs', n = 100))
+  lstn <- listener(silent = TRUE)
+  lstn$add_milestones(interim, m2, final)
+  controller(tr, lstn)$run(n = 1, silent = TRUE, plot_event = FALSE)
+
+  times <- tr$get_milestone_time()
+  expect_equal(names(times), c("interim", "final", "m2"))
+  expect_equal(unname(times[c("interim", "m2")]), c(8, 15))
+  expect_true(times[["final"]] > 8 && times[["final"]] < 15)
+  expect_equal(sum(tr$get_locked_data("final")$pfs_event), 120)
 })

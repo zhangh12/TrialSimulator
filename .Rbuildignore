@@ -7,7 +7,6 @@ vignettes/cache
 ^docs$
 ^pkgdown$
 ^\.github$
-^py$
 ^\.claude$
 ^\.positai$
 ^src/.*\.gcda$
